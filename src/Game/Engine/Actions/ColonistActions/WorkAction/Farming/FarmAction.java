@@ -3,6 +3,7 @@ package Game.Engine.Actions.ColonistActions.WorkAction.Farming;
 import Game.Engine.Actions.ColonistActions.GenericMacroActions.SearchAction;
 import Game.Engine.Actions.ColonistActions.GenericMicroActions.MoveAction;
 import Game.Engine.Actions.ColonistActions.WorkAction.Farming.FarmMicros.PlantAction;
+import Game.Engine.Actions.ColonistActions.WorkAction.Farming.FarmMicros.TendAction;
 import Game.Engine.Actions.ColonistActions.WorkAction.WorkAction;
 import Game.Engine.Actions.Queue.QueuedAction;
 import Game.Engine.Buildings.Building;
@@ -74,16 +75,34 @@ public class FarmAction extends WorkAction {
                 getMicroQueue().add(new QueuedAction(new SearchAction(colonistam, seedSearch), 100, true, true));
                 return;
             }
-        }else {
-            if (job.anyFreeIncs() && !getMicroQueue().isQueued(PlantAction.class)) {
-                Seed seed = (Seed) farm.getInv().getByType(ItemType.SEED).get(0).getItem();
-                farm.getInv().remove(seed, 1);
-                PlantIncubater inc = job.getFreeInc();
-                farm.getFreeInc().remove(inc);
-                farm.getActiveInc().add(inc);
-                queueAction(new QueuedAction(new PlantAction(colonistam, inc, seed), 50, true, false));
+            return;
+        }
+        if (job.anyFreeIncs() && !getMicroQueue().isQueued(PlantAction.class)) {
+            Seed seed = (Seed) farm.getInv().getByType(ItemType.SEED).get(0).getItem();
+            farm.getInv().remove(seed, 1);
+            PlantIncubater inc = job.getFreeInc();
+            farm.getFreeInc().remove(inc);
+            farm.getActiveInc().add(inc);
+            queueAction(new QueuedAction(new PlantAction(colonistam, inc, seed), 50, true, false));
+            return;
+        }
+        if(job.anyIncs()){
+            for(PlantIncubater inc: job.getIncs()){
+
+                if(!inc.isTendSched() && !inc.isEmpty()){
+
+                    if(inc.needsTending()){
+                        System.out.println("cdncdjnc");
+                        inc.setTendSched(true);
+                        getMicroQueue().add(new QueuedAction(new TendAction(colonistam,inc), 100, true, true));
+                    }
+                }
             }
         }
+
+
+
+
 
 
         // Farm inventory near full — transport jumps to top priority

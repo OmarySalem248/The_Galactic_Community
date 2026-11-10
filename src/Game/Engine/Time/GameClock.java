@@ -21,7 +21,7 @@ import java.util.concurrent.Future;
  */
 public class GameClock {
 
-    private static final int TICK_MS = 1000; // real ms per in-game tick — tweak freely
+    private static final int TICK_MS = 250; // real ms per in-game tick — tweak freely
 
     private final GameMap map;
     private WorldEventManager eman;
@@ -51,7 +51,6 @@ public class GameClock {
         this.tick = 0;
         this.ticc = 0;
         this.timer = new Timer(TICK_MS, e -> tick());
-        this.timer.setDelay(5);
     }
 
     public void start()    { timer.start(); }

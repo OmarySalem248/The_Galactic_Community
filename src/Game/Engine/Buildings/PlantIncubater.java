@@ -26,6 +26,7 @@ public class PlantIncubater implements Tickable {
     private long ticksSinceLastTend = 0;
     private long ticksSinceDayStart = 0;
     private int tendsDue = 0;
+    private boolean tendSched = false;
 
     private boolean dead = false;
 
@@ -35,7 +36,7 @@ public class PlantIncubater implements Tickable {
         this.plant = seed.createPlant();
         System.out.println(plant);
         this.plant.beginGrowth();
-        this.ticksSinceLastTend = 0;
+        this.ticksSinceLastTend = plant.getDelay();
         this.ticksSinceDayStart = 0;
         this.tendsDue = plant.getDailyMain();
         this.dead = false;
@@ -69,8 +70,17 @@ public class PlantIncubater implements Tickable {
         if (dead || plant == null) return false;
         if (!needsTending()) return false;
         tendsDue--;
+        tendSched = false;
         ticksSinceLastTend = 0;
         return true;
+    }
+
+    public void setTendSched(boolean tendSched){
+        this.tendSched = tendSched;
+    }
+
+    public boolean isTendSched() {
+        return tendSched;
     }
 
     public boolean needsTending() {

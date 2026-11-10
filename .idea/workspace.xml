@@ -4,21 +4,13 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="90175cbe-6fbe-4284-bee5-58485ce2f09c" name="Changes" comment="Rworked how farming works and made new ui panels for buildings. will need to keep working on farming process">
+    <list default="true" id="90175cbe-6fbe-4284-bee5-58485ce2f09c" name="Changes" comment="Fixed up farming and the panels">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Game/Engine/Actions/ColonistActions/GenericMacroActions/SearchAction.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Actions/ColonistActions/GenericMacroActions/SearchAction.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Game/Engine/Actions/ColonistActions/GenericMicroActions/DepositDeliveryAction.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Actions/ColonistActions/GenericMicroActions/DepositDeliveryAction.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/Game/Engine/Actions/ColonistActions/WorkAction/Farming/FarmAction.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Actions/ColonistActions/WorkAction/Farming/FarmAction.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Game/Engine/Actions/ColonistActions/WorkAction/Farming/FarmMicros/PlantAction.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Actions/ColonistActions/WorkAction/Farming/FarmMicros/PlantAction.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Game/Engine/Actions/Queue/ActionQueue.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Actions/Queue/ActionQueue.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Game/Engine/Buildings/Farm.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Buildings/Farm.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Game/Engine/Actions/ColonistActions/WorkAction/Farming/FarmMicros/TendAction.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Actions/ColonistActions/WorkAction/Farming/FarmMicros/TendAction.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/Game/Engine/Buildings/PlantIncubater.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Buildings/PlantIncubater.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/Game/Engine/Colonist/Career/Job/FarmJob.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Colonist/Career/Job/FarmJob.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Game/Engine/Inventory/Items/Plant/Plant.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Inventory/Items/Plant/Plant.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/Game/Engine/Time/GameClock.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Time/GameClock.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Game/Windows/BuildingPanels/FarmPanel.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Windows/BuildingPanels/FarmPanel.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Game/Windows/BuildingPanels/IncPanel.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Windows/BuildingPanels/IncPanel.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Game/Windows/TileWindow.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Windows/TileWindow.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -454,7 +446,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="added some advancements to interactions including leadership" />
     <MESSAGE value="fixed but job assignment and made it so random clolonists can join in certain events" />
     <MESSAGE value="Created a map that physically displays buildings, added new building type, houses for colonists to live in, going to work further on visual aspects and making expereince more accessable and gamelike before adding new features" />
     <MESSAGE value="Made it so that buildings can be build from a menu that appears when clicking tiles, working on colonist avatars that move and interact with map" />
@@ -479,7 +470,8 @@
     <MESSAGE value="Completly changed how colonists rememebr buildings and begun coding ghe loop of how searching maintains a queue" />
     <MESSAGE value="Made colonists be able to move with new queue system." />
     <MESSAGE value="Rworked how farming works and made new ui panels for buildings. will need to keep working on farming process" />
-    <option name="LAST_COMMIT_MESSAGE" value="Rworked how farming works and made new ui panels for buildings. will need to keep working on farming process" />
+    <MESSAGE value="Fixed up farming and the panels" />
+    <option name="LAST_COMMIT_MESSAGE" value="Fixed up farming and the panels" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>

@@ -37,4 +37,8 @@ public class FarmJob extends Job{
         }
         return null;
     }
+
+    public ArrayList<PlantIncubater> getIncs() {
+        return incs;
+    }
 }
