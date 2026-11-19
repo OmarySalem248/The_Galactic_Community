@@ -1,7 +1,9 @@
 package Game.Engine.Actions.ColonistActions.WorkAction.Farming;
 
 import Game.Engine.Actions.ColonistActions.GenericMacroActions.SearchAction;
+import Game.Engine.Actions.ColonistActions.GenericMacroActions.StoreAction;
 import Game.Engine.Actions.ColonistActions.GenericMicroActions.MoveAction;
+import Game.Engine.Actions.ColonistActions.WorkAction.Farming.FarmMicros.HarvestAction;
 import Game.Engine.Actions.ColonistActions.WorkAction.Farming.FarmMicros.PlantAction;
 import Game.Engine.Actions.ColonistActions.WorkAction.Farming.FarmMicros.TendAction;
 import Game.Engine.Actions.ColonistActions.WorkAction.WorkAction;
@@ -88,14 +90,16 @@ public class FarmAction extends WorkAction {
         }
         if(job.anyIncs()){
             for(PlantIncubater inc: job.getIncs()){
-
                 if(!inc.isTendSched() && !inc.isEmpty()){
-
                     if(inc.needsTending()){
-                        System.out.println("cdncdjnc");
                         inc.setTendSched(true);
                         getMicroQueue().add(new QueuedAction(new TendAction(colonistam,inc), 100, true, true));
                     }
+
+                }
+                if(inc.canHarvest()){
+                    inc.setHarvSched(true);
+                    getMicroQueue().add(new QueuedAction(new HarvestAction(colonistam,inc,farm), 100, true, true));
                 }
             }
         }
@@ -106,7 +110,7 @@ public class FarmAction extends WorkAction {
 
 
         // Farm inventory near full — transport jumps to top priority
-        if (isFarmNearFull(farm)) {
+        if (isFarmNearFull(farm)&& !getMicroQueue().isQueued(StoreAction.class)) {
 
 
             transportGoods(farm);
@@ -127,9 +131,9 @@ public class FarmAction extends WorkAction {
 
 
         // Last resort — transport excess goods
-        if (hasGoodsToTransport(farm)) {
+        if (hasGoodsToTransport(farm)&& !getMicroQueue().isQueued(StoreAction.class)) {
+            getMicroQueue().add(new QueuedAction(new StoreAction(colonistam, farm.getPreferredStorage(),farm.getInv(),ItemType.FOOD), 100, true, true));
 
-            transportGoods(farm);
             return;
         }
 
@@ -318,7 +322,7 @@ public class FarmAction extends WorkAction {
                 toTake = stack.getQuantity();
             }
             else{
-                toTake = Math.min(stack.getQuantity(), 100);
+                toTake = Math.min(stack.getQuantity(), 5);
             }
             if (farm.getInv().remove(stack.getItem(), toTake)) {
                 collected.add(new ItemStack(stack.getItem(), toTake));

@@ -53,6 +53,7 @@ public class ActionQueue {
     private void tickActive() {
         List<QueuedAction> completed = new ArrayList<>();
         for (QueuedAction qa : active) {
+            System.out.println(qa);
             boolean done = false;
             if (qa.getAction() instanceof ColonistAction ca) {
                 done = ca.execute();

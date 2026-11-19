@@ -24,6 +24,7 @@ public class CollectDeliveryAction extends MicroAction {
     private final Inventory target;
     private Search search;
     private Delivery delivery;
+    private ItemType type;
 
     public CollectDeliveryAction(ActionManager am, Delivery delivery, Inventory target, Search search) {
         super("CollectDelivery", am);
@@ -31,20 +32,40 @@ public class CollectDeliveryAction extends MicroAction {
         this.delivery = delivery;
         this.search = search;
     }
+    public CollectDeliveryAction(ActionManager am, Delivery delivery, Inventory target, ItemType type) {
+        super("CollectDelivery", am);
+        this.target = target;
+        this.delivery = delivery;
+        this.search = null;
+        this.type = type;
+    }
+
 
 
     @Override
     public boolean execute() {
-        if(search.invMatches(target)){
-            ItemStack stack = search.bestMatch(target);
-            Item item = stack.getItem();
-            int quant = (int) min(floor(colonistam.getHandfull()/ item.getWeight()), stack.getQuantity());
-            stack.remove(quant);
-            delivery.addItems(item,quant);
-            return false;
+        ItemStack stack = null;
+        if(search != null) {
+            if (search.invMatches(target)) {
+                stack = search.bestMatch(target);
 
+
+            }
+        }else{
+            for(ItemStack loopstack: target.getStacks()){
+                if(loopstack.getItem().getType() == type){
+                    stack = loopstack;
+                }
+            }
         }
-        return true;
+        if(stack != null) {
+            Item item = stack.getItem();
+            int quant = (int) min(floor(colonistam.getHandfull() / item.getWeight()), stack.getQuantity());
+            stack.remove(quant);
+            delivery.addItems(item, quant);
+            return true;
+        }
+        return false;
 
     }
 }

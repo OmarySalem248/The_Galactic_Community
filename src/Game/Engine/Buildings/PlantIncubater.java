@@ -27,6 +27,7 @@ public class PlantIncubater implements Tickable {
     private long ticksSinceDayStart = 0;
     private int tendsDue = 0;
     private boolean tendSched = false;
+    private  boolean harvSched = false;
 
     private boolean dead = false;
 
@@ -34,9 +35,9 @@ public class PlantIncubater implements Tickable {
 
     public void plantSeed(Seed seed, GameEventBus eventBus) {
         this.plant = seed.createPlant();
-        System.out.println(plant);
+
         this.plant.beginGrowth();
-        this.ticksSinceLastTend = plant.getDelay();
+        this.ticksSinceLastTend = 0;
         this.ticksSinceDayStart = 0;
         this.tendsDue = plant.getDailyMain();
         this.dead = false;
@@ -90,7 +91,11 @@ public class PlantIncubater implements Tickable {
     }
 
     public boolean canHarvest() {
-        return plant != null && plant.isMatured();
+        return plant != null && plant.isMatured() && !harvSched;
+    }
+
+    public void setHarvSched(boolean sched){
+        harvSched = sched;
     }
 
     public boolean isOverdue() {
