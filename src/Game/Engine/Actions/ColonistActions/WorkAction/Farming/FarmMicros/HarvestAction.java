@@ -32,7 +32,7 @@ public class HarvestAction extends MicroAction {
     @Override
     public boolean execute() {
         if (inc.getPlant() == null) { inc.setHarvSched(false); return true; }
-        if (!fits(inc, farm)) return true; // farm full: give up, FarmAction re-queues later
+        if (!fits(inc, farm)) return true;
         colonist.modEnergy(-1);
         for (ItemStack stack : inc.getPlant().getHarvestYield()) {
             farm.getInv().add(stack.getItem(), stack.getQuantity());
