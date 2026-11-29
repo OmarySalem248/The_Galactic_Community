@@ -53,6 +53,7 @@ public class ActionQueue {
     private void tickActive() {
         List<QueuedAction> completed = new ArrayList<>();
         for (QueuedAction qa : active) {
+            System.out.println(qa);
             boolean done = false;
             if (qa.getAction() instanceof ColonistAction ca) {
                 done = ca.execute();
@@ -93,5 +94,9 @@ public class ActionQueue {
                 actions.add(action.getAction().toString());
         }
         return actions;
+    }
+
+    public boolean isEmpty() {
+        return active.isEmpty() && pending.isEmpty();
     }
 }

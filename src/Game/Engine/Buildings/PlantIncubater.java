@@ -1,5 +1,6 @@
 package Game.Engine.Buildings;
 
+import Game.Engine.Colonist.Career.Job.FarmJob;
 import Game.Engine.Colonist.Colonist;
 import Game.Engine.Colonist.ColonistAvatar;
 import Game.Engine.Event.GameEvent;
@@ -25,19 +26,21 @@ public class PlantIncubater implements Tickable {
     private long ticksSinceLastTend = 0;
     private long ticksSinceDayStart = 0;
     private int tendsDue = 0;
+    private boolean tendSched = false;
+    private  boolean harvSched = false;
 
     private boolean dead = false;
 
     public PlantIncubater() {}
 
-    public void plantSeed(Seed seed, GameEventBus eventBus, Colonist farmer) {
+    public void plantSeed(Seed seed, GameEventBus eventBus) {
         this.plant = seed.createPlant();
+
         this.plant.beginGrowth();
         this.ticksSinceLastTend = 0;
         this.ticksSinceDayStart = 0;
         this.tendsDue = plant.getDailyMain();
         this.dead = false;
-        this.assignedFarmer = farmer;
         eventBus.fire(new GameEvent<>(GameEventType.SCHEDULE_TICKABLE,
                 new ScheduleRequest(this, plant.getDelay())));
     }
@@ -68,8 +71,17 @@ public class PlantIncubater implements Tickable {
         if (dead || plant == null) return false;
         if (!needsTending()) return false;
         tendsDue--;
+        tendSched = false;
         ticksSinceLastTend = 0;
         return true;
+    }
+
+    public void setTendSched(boolean tendSched){
+        this.tendSched = tendSched;
+    }
+
+    public boolean isTendSched() {
+        return tendSched;
     }
 
     public boolean needsTending() {
@@ -79,7 +91,11 @@ public class PlantIncubater implements Tickable {
     }
 
     public boolean canHarvest() {
-        return plant != null && plant.isMatured();
+        return plant != null && plant.isMatured() && !harvSched;
+    }
+
+    public void setHarvSched(boolean sched){
+        harvSched = sched;
     }
 
     public boolean isOverdue() {
@@ -87,8 +103,16 @@ public class PlantIncubater implements Tickable {
     }
 
     // Assignment
-    public void assign(Colonist farmer)  { this.assignedFarmer = farmer; }
-    public void unassign()                     { this.assignedFarmer = null; }
+    public void assign(Colonist farmer)  {
+        this.assignedFarmer = farmer;
+        FarmJob job = (FarmJob) farmer.getJob();
+        job.assignInc(this);
+    }
+    public void unassign()                     {
+        FarmJob job = (FarmJob) assignedFarmer.getJob();
+        job.unassignInc(this);
+        this.assignedFarmer = null;
+    }
     public Colonist getAssignedFarmer()  { return assignedFarmer; }
     public boolean isAssigned()                { return assignedFarmer != null; }
     public boolean isAssignedTo(Colonist farmer) { return assignedFarmer == farmer; }
@@ -128,5 +152,9 @@ public class PlantIncubater implements Tickable {
         else{
             return plant.getDelay2() - Math.toIntExact(ticksSinceLastTend);
         }
+    }
+
+    public boolean isHarvSched() {
+        return harvSched;
     }
 }
