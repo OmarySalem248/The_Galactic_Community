@@ -153,4 +153,8 @@ public class PlantIncubater implements Tickable {
             return plant.getDelay2() - Math.toIntExact(ticksSinceLastTend);
         }
     }
+
+    public boolean isHarvSched() {
+        return harvSched;
+    }
 }
