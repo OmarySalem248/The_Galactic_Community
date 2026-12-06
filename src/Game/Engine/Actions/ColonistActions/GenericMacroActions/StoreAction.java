@@ -16,6 +16,7 @@ import Game.Engine.Map.Tiles.Coords;
 public class StoreAction extends MacroAction {
     private final Delivery delivery;
     private final Building dest;      // may be null -> fall back to remembered storage
+    private final Building originBuilding; // where the goods came from, and go back to if storage is full
     private final Inventory origin;
     private final ItemType type;
     private SearchStage stage = SearchStage.COLLECTING;
@@ -24,11 +25,12 @@ public class StoreAction extends MacroAction {
     /** True if this store trip ended because the destination had no room. */
     public boolean wasStorageFull() { return storageFull; }
 
-    public StoreAction(ActionManager colonist, Building dest, Inventory origin, ItemType type) {
+    public StoreAction(ActionManager colonist, Building dest, Building origin, ItemType type) {
         super("Store", colonist);
         this.delivery = new Delivery();
         this.dest = dest;
-        this.origin = origin;
+        this.originBuilding = origin;
+        this.origin = origin.getInv();
         this.type = type;
     }
 
@@ -62,13 +64,9 @@ public class StoreAction extends MacroAction {
                     Building build = colonistam.getCurrentTile().getBuilding();
                     if (build != null && !getMicroQueue().isQueued(DepositDeliveryAction.class)
                             && !canAcceptAny(build.getInv())) {
-                        // Storage is full: put the goods back where they came from rather than lose them
-                        for (ItemStack s : delivery.getItems()) {
-                            if (!s.isEmpty()) s.remove(origin.add(s.getItem(), s.getQuantity()));
-                        }
-                        colonist.setStatus("Storage full, could not store goods");
+                        // Storage is full: carry what's left back to where it came from
                         storageFull = true;
-                        setComplete(true);
+                        setStage(SearchStage.RETURNING);
                         return;
                     }
                     if (build != null && !getMicroQueue().isQueued(DepositDeliveryAction.class)) {
@@ -76,6 +74,24 @@ public class StoreAction extends MacroAction {
                                 new DepositDeliveryAction(colonistam, delivery, build.getInv()), 30, true, false));
                     }
                 }
+            }
+            case RETURNING -> {
+                if (getMicroQueue().isQueued(DepositDeliveryAction.class)) return; // let deposit finish
+                if (delivery.isEmpty()) {
+                    setComplete(true);
+                    return;
+                }
+                colonist.setStatus("Storage full, taking goods back");
+                Coords home = originBuilding.getRealCoords();
+                if (!colonistam.getCurrentTile().getCoords().equals(home)) {
+                    if (!getMicroQueue().isQueued(MoveAction.class)) {
+                        queueAction(new QueuedAction(new MoveAction(colonistam, home), 30, false, true));
+                    }
+                } else if (canAcceptAny(origin)) {
+                    queueAction(new QueuedAction(
+                            new DepositDeliveryAction(colonistam, delivery, origin), 30, true, false));
+                }
+                // else: origin filled up meanwhile — keep holding the goods until there's room
             }
         }
     }
