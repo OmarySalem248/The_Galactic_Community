@@ -9,6 +9,7 @@ import Game.Engine.Buildings.BuildingType;
 import Game.Engine.Colonist.ActionManager;
 import Game.Engine.Inventory.Delivery;
 import Game.Engine.Inventory.Inventory;
+import Game.Engine.Inventory.Items.ItemStack;
 import Game.Engine.Inventory.Items.ItemType;
 import Game.Engine.Map.Tiles.Coords;
 
@@ -55,6 +56,16 @@ public class StoreAction extends MacroAction {
                     }
                 } else {
                     Building build = colonistam.getCurrentTile().getBuilding();
+                    if (build != null && !getMicroQueue().isQueued(DepositDeliveryAction.class)
+                            && !canAcceptAny(build.getInv())) {
+                        // Storage is full: put the goods back where they came from rather than lose them
+                        for (ItemStack s : delivery.getItems()) {
+                            if (!s.isEmpty()) s.remove(origin.add(s.getItem(), s.getQuantity()));
+                        }
+                        colonist.setStatus("Storage full, could not store goods");
+                        setComplete(true);
+                        return;
+                    }
                     if (build != null && !getMicroQueue().isQueued(DepositDeliveryAction.class)) {
                         queueAction(new QueuedAction(
                                 new DepositDeliveryAction(colonistam, delivery, build.getInv()), 30, true, false));
@@ -62,6 +73,13 @@ public class StoreAction extends MacroAction {
                 }
             }
         }
+    }
+
+    private boolean canAcceptAny(Inventory inv) {
+        for (ItemStack s : delivery.getItems()) {
+            if (!s.isEmpty() && inv.canFit(s.getItem()) > 0) return true;
+        }
+        return false;
     }
 
     private Coords destCoords() {

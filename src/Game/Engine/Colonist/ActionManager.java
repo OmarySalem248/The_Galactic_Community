@@ -157,7 +157,7 @@ public class ActionManager {
                 queue.add(new QueuedAction(
                         new ConsumeAction(this, (Consumable) food.get(0).getItem()),
                         PRIORITY_WORK, true, false));
-                food.get(0).remove(1);
+                colonist.getInventory().remove(food.get(0).getItem(), 1);
             }
         }
 

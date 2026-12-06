@@ -79,6 +79,30 @@ public class Inventory {
         return true;
     }
 
+    /**
+     * Take up to {@code quantity} items out of a specific stack held by this inventory.
+     * Keeps currentWeight in sync and drops the stack once empty.
+     * Always use this (or remove) instead of mutating a stack from getStacks() directly,
+     * otherwise the inventory's weight never goes down and it eventually refuses all adds.
+     * @return how many were actually taken
+     */
+    public int take(ItemStack stack, int quantity) {
+        if (!stacks.contains(stack)) return 0;
+        int taken = Math.min(Math.max(quantity, 0), stack.getQuantity());
+        if (taken > 0) {
+            stack.remove(taken);
+            currentWeight -= stack.getItem().getWeight() * taken;
+        }
+        if (stack.isEmpty()) stacks.remove(stack);
+        return taken;
+    }
+
+    /** How many of this item would fit by weight right now. */
+    public int canFit(Item item) {
+        if (item.getWeight() <= 0) return Integer.MAX_VALUE;
+        return Math.max(0, (int) ((maxWeight - currentWeight) / item.getWeight()));
+    }
+
     public boolean hasItem(Item item, int quantity) {
         return find(item).map(s -> s.getQuantity() >= quantity).orElse(false);
     }

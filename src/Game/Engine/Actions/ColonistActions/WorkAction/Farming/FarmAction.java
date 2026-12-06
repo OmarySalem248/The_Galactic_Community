@@ -76,7 +76,7 @@ public class FarmAction extends WorkAction {
             farm.getInv().remove(seed, 1);
             PlantIncubater inc = job.getFreeInc();
             farm.getFreeInc().remove(inc);
-            farm.getActiveInc().add(inc);
+            if (!farm.getActiveInc().contains(inc)) farm.getActiveInc().add(inc);
             queueAction(new QueuedAction(new PlantAction(colonistam, inc, seed), 50, true, false));
             return;
         }
@@ -122,7 +122,7 @@ public class FarmAction extends WorkAction {
     private List<PlantIncubater> myIncubators(Farm farm) {
         List<PlantIncubater> mine = new ArrayList<>();
         for (PlantIncubater inc : farm.getActiveInc()) {
-            if (inc.isAssignedTo(colonist)) mine.add(inc);
+            if (inc.isAssignedTo(colonist) && !inc.isEmpty()) mine.add(inc);
         }
         return mine;
     }

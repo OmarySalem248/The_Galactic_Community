@@ -130,7 +130,10 @@ public class PlantIncubater implements Tickable {
     public void clear() {
 
         plant = null;
-        assignedFarmer = null;
+        // Keep the farmer: the assignment is the player's choice (IncPanel) and FarmJob
+        // still lists this incubator, so it will be replanted by the same farmer.
+        tendSched = false;
+        harvSched = false;
         ticksSinceLastTend = 0;
         ticksSinceDayStart = 0;
         tendsDue = 0;

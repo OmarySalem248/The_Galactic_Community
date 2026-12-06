@@ -53,19 +53,21 @@ public class CollectDeliveryAction extends MicroAction {
             }
         }else{
             for(ItemStack loopstack: target.getStacks()){
-                if(loopstack.getItem().getType() == type){
+                if(loopstack.getItem().getType() == type && !loopstack.isEmpty()){
                     stack = loopstack;
+                    break;
                 }
             }
         }
-        if(stack != null) {
+        if(stack != null && !stack.isEmpty()) {
             Item item = stack.getItem();
             int quant = (int) min(floor(colonistam.getHandfull() / item.getWeight()), stack.getQuantity());
-            stack.remove(quant);
-            delivery.addItems(item, quant);
-            return true;
+            // Go through the inventory so its weight is reduced too
+            int taken = target.take(stack, quant);
+            if (taken > 0) delivery.addItems(item, taken);
         }
-        return false;
+        // Nothing (left) to collect: finish instead of sitting in the queue forever
+        return true;
 
     }
 }
