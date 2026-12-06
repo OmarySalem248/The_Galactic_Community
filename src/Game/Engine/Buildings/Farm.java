@@ -14,16 +14,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class Farm extends Building {
+public class Farm extends Workplace {
 
     private final ArrayList<PlantIncubater> incubaters      = new ArrayList<>(200);
     private final ArrayList<PlantIncubater> freeIncubaters  = new ArrayList<>(200);
     private final ArrayList<PlantIncubater> activeIncubaters = new ArrayList<>();
 
     public Farm() {
-        super("Farm", 2, Farmer.class, 500, BuildingType.WORKPLACE);
-        addNeededRes(new Wood(),5);
-        addNeededRes(new Stone(),2);
+        super("Farm", 2, Farmer.class, 500);
         for (int i = 0; i < 10; i++) {
             PlantIncubater inc = new PlantIncubater();
             incubaters.add(inc);

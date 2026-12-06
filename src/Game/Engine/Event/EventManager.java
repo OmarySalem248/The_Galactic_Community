@@ -39,6 +39,10 @@ public class EventManager {
             TileGetNeighboursEvent tilen= (TileGetNeighboursEvent) event.data();
             game.getMap().popNeighbours(tilen.origin(), tilen.neighbours());
         });
+        eventBus.subscribe(GameEventType.BUILDING_COMPLETE, event -> {
+            BuildingCompleteEvent done = (BuildingCompleteEvent) event.data();
+            game.getColony().completeProject(done.project(), game.getMap());
+        });
 
 
     }

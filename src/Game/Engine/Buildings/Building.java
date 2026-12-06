@@ -61,7 +61,8 @@ public abstract class Building {
             }
         }
         this.tileCoords = new ArrayList<>();
-        this.neededResources = new Inventory();
+        // Unbounded while the recipe is filled in, then capped to exactly the recipe's weight
+        this.neededResources = new Inventory(Float.MAX_VALUE);
         setNeededRes();
         getNeededResources().setMaxWeight((int) getNeededResources().getCurrentWeight());
         this.panel = null;
@@ -107,6 +108,9 @@ public abstract class Building {
     public BuildingType getBType(){
         return type;
     }
+
+    /** Which build-menu category this building is listed under. */
+    public BuildCategory getCategory() { return BuildCategory.MISC; }
 
 
 

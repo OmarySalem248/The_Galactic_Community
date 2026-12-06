@@ -3,11 +3,11 @@ package Game.Engine.Buildings;
 import Game.Engine.Inventory.Items.Resources.Stone;
 import Game.Engine.Inventory.Items.Resources.Wood;
 
-public class Storage extends Building{
+public class Storage extends StorageFacility {
 
     public Storage() {
 
-        super("Storage", Integer.MAX_VALUE, null,200000,BuildingType.STORAGE);
+        super("Storage", 200000);
 
     }
     @Override

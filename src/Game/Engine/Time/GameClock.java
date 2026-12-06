@@ -8,6 +8,8 @@ import Game.Engine.Time.WorldEvent.WorldEventManager;
 import javax.swing.Timer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -96,15 +98,13 @@ public class GameClock {
         // Dispatch each conflict group as a single task
         // — colonists within a group run sequentially (safe, no races)
         // — groups themselves run in parallel (fully independent)
-        ArrayList<ColonistAvatar> done = new ArrayList<>();
+        // Shared across the parallel groups, so it must be thread-safe
+        Set<ColonistAvatar> done = ConcurrentHashMap.newKeySet();
         List<Future<?>> tasks = new ArrayList<>();
         for (List<ColonistAvatar> group : graph.getGroups()) {
             tasks.add(pool.submit(() -> {
                 for (ColonistAvatar avatar : group) {
-                    if(!done.contains(avatar)) {
-                        avatar.tick(time);
-                        done.add(avatar);
-                    }
+                    if (done.add(avatar)) avatar.tick(time);
                 }
             }));
         }

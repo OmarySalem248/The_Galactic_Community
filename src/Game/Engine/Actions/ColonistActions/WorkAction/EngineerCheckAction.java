@@ -1,181 +1,183 @@
 package Game.Engine.Actions.ColonistActions.WorkAction;
 
+import Game.Engine.Actions.ColonistActions.GenericMacroActions.FetchAction;
+import Game.Engine.Actions.ColonistActions.GenericMicroActions.MoveAction;
+import Game.Engine.Actions.Queue.QueuedAction;
 import Game.Engine.Buildings.EngineeringHub;
 import Game.Engine.Buildings.Projects.BuildingProject;
 import Game.Engine.Buildings.Projects.Progress;
 import Game.Engine.Colonist.ActionManager;
 import Game.Engine.Colonist.Career.Job.BuildJob;
 import Game.Engine.Colonist.Memory.Search.ClassSearch;
-import Game.Engine.Inventory.Delivery;
+import Game.Engine.Event.BuildingCompleteEvent;
+import Game.Engine.Event.GameEvent;
+import Game.Engine.Event.GameEventType;
 import Game.Engine.Inventory.Items.Item;
 import Game.Engine.Inventory.Items.ItemStack;
-import Game.Engine.Map.SearchTile;
 import Game.Engine.Map.Tiles.Coords;
-import Game.Engine.Map.Tiles.Tile;
 
-import java.util.List;
-
+/**
+ * A builder's shift. Each tick it picks one step and queues it as a micro/macro action:
+ * <ul>
+ *   <li>assigned project BUILDING: walk to the site and work on it</li>
+ *   <li>otherwise, at the hub: haul a missing material for a COLLECTING project (FetchAction),
+ *       or join a project that needs builders</li>
+ * </ul>
+ */
 public class EngineerCheckAction extends WorkAction {
 
+    private final BuildJob job;
+
+    // The fetch in progress, and what it was for, so its material claim can be released afterwards
+    private FetchAction fetch;
+    private BuildingProject fetchProject;
+    private Class<? extends Item> fetchClass;
+
     public EngineerCheckAction(ActionManager colonist) {
-        super("Check EngHub", colonist);
-    }
-
-    @Override
-    public boolean execute() {
-        BuildJob job = (BuildJob) colonist.getJob();
-        BuildingProject topProject = job.getTopProj();
-
-        // If assigned to a building-phase project, head to build site
-        if (topProject != null && topProject.getProgress() == Progress.BUILDING) {
-            setDes(topProject.getTargetTile());
-            if (colonistam.getCurrentTile() == topProject.getTargetTile()) {
-                boolean done = topProject.doWork();
-                colonist.setStatus("Building " + topProject.getName()
-                        + " (" + topProject.getWorkProgress() + "%)");
-                if (done) finishProject(topProject, getHub());
-            }
-            return false;
-        }
-
-        // If project is done, clean up
-        if (topProject != null && topProject.getProgress() == Progress.DONE) {
-            finishProject(topProject, getHub());
-            return false;
-        }
-
-        // All other states require being at the hub
-        EngineeringHub engHub = getHub();
-        if (engHub == null) {
-            // Not at hub yet — set destination to hub tile
-            Tile hubTile = colonistam.getFirstTile(colonist.getAssignedBuilding());
-            setDes(hubTile);
-            return false;
-        }
-
-        // At hub
-        setDes(colonistam.getCurrentTile()); // stay here
-
-        if (!engHub.hasProjects()) return false;
-
-        if (topProject != null) {
-            setName("hey a project!!!!!!!!");
-            checkProj(topProject, engHub);
-            return false;
-        }
-
-        // Haul for any collecting project even if unassigned
-        BuildingProject collecting = engHub.getHighPriorityProject(Progress.COLLECTING);
-        if (collecting != null) {
-            setName("collectin");
-            haulMaterials(collecting, engHub);
-            return false;
-        }
-
-        // Claim a recruiting project
-        BuildingProject recruiting = engHub.getHighPriorityProject(Progress.RECRUITING);
-        if (recruiting != null) {
-            assignToProject(recruiting, job);
-        }
-
-        return false;
+        super("Building", colonist);
+        this.job = (BuildJob) this.colonist.getJob();
     }
 
     @Override
     public void updateQueue() {
+        if (fetch != null) {
+            if (!fetch.getComplete()) return; // still hauling
+            finishFetch();
+        }
+        if (!getMicroQueue().isEmpty()) return; // still walking somewhere
 
+        EngineeringHub hub = getHub();
+        BuildingProject top = job.getTopProj();
+
+        if (top != null) {
+            switch (top.getProgress()) {
+                case BUILDING -> {
+                    build(top, hub);
+                    return;
+                }
+                case DONE -> {
+                    leaveProject(top);
+                    return;
+                }
+                default -> { } // still collecting/recruiting: help out at the hub below
+            }
+        }
+
+        if (hub == null) {
+            setName("No engineering hub to work at");
+            return;
+        }
+        if (!colonistam.getCurrentTile().same(hub.getRealCoords())) {
+            moveTo(hub.getRealCoords());
+            return;
+        }
+
+        // At the hub: haul first, then join a project that needs hands
+        if (startHauling(hub)) return;
+
+        BuildingProject needsBuilders = hub.getProjectNeedingBuilders();
+        if (needsBuilders != null && top == null && needsBuilders.addBuilder(colonist)) {
+            job.addProject(needsBuilders);
+            if (needsBuilders.getProgress() == Progress.RECRUITING) {
+                hub.advanceProject(needsBuilders, Progress.BUILDING);
+            }
+            setName("Joined " + needsBuilders.getName());
+            return;
+        }
+
+        setName(hub.hasProjects() ? "Waiting at hub" : "Idle at hub");
     }
 
-    /** Returns the EngineeringHub if the colonist is currently standing on it, else null. */
+    // -------------------------------------------------------------------------
+    // Building on site
+    // -------------------------------------------------------------------------
+    private void build(BuildingProject project, EngineeringHub hub) {
+        Coords site = project.getTargetTile().getCoords();
+        if (!colonistam.getCurrentTile().same(site)) {
+            moveTo(site);
+            return;
+        }
+        boolean done = project.doWork();
+        setName("Building " + project.getName() + " (" + project.getWorkProgress() + "%)");
+        if (done && !project.isCompleted()) {
+            if (hub != null) hub.completeProject(project);
+            colonistam.getEventBus().fire(new GameEvent<>(GameEventType.BUILDING_COMPLETE,
+                    new BuildingCompleteEvent(project)));
+        }
+        if (done) leaveProject(project);
+    }
+
+    private void leaveProject(BuildingProject project) {
+        job.removeProject(project);
+        project.removeBuilder(colonist);
+        setName("Completed " + project.getName());
+    }
+
+    // -------------------------------------------------------------------------
+    // Hauling materials into a project's partition at the hub
+    // -------------------------------------------------------------------------
+    /** Claim a missing material for some project and queue a fetch for it. Returns true if one was queued. */
+    private boolean startHauling(EngineeringHub hub) {
+        BuildingProject project = hub.getProjectToHaulFor();
+        if (project == null) return false;
+
+        ItemStack claimed = project.claimNextMaterial();
+        if (claimed == null) return false;
+        long now = colonistam.getTime() != null ? colonistam.getTime().tick() : 0;
+        if (colonistam.getMemory().isClassOnCooldown(claimed.getItem().getClass(), now)) {
+            // Recently failed to find this: wait out the cooldown instead of searching again
+            project.releaseMaterial(claimed.getItem().getClass());
+            setName("Recent search for " + claimed.getItem().getName() + " failed");
+            return false;
+        }
+
+        fetchProject = project;
+        fetchClass = claimed.getItem().getClass();
+        Coords hubCoords = hub.getRealCoords();
+        ClassSearch search = new ClassSearch(claimed.getQuantity(), hubCoords, hubCoords, fetchClass);
+        fetch = new FetchAction(colonistam, search, hubCoords, project.getPartition());
+        queueAction(new QueuedAction(fetch, 30, true, false));
+        setName("Fetching " + claimed.getItem().getName() + " for " + project.getName());
+        return true;
+    }
+
+    private void finishFetch() {
+        fetchProject.releaseMaterial(fetchClass);
+        EngineeringHub hub = getHub();
+        if (hub != null && fetchProject.getProgress() == Progress.COLLECTING && fetchProject.isFullyStocked()) {
+            hub.advanceProject(fetchProject, Progress.RECRUITING);
+        }
+        fetch = null;
+        fetchProject = null;
+        fetchClass = null;
+    }
+
+    // -------------------------------------------------------------------------
+    // Shift handling
+    // -------------------------------------------------------------------------
+    /** Don't walk off mid-haul with a project's materials. */
+    @Override
+    public boolean canStopNow() {
+        return fetch == null || fetch.getComplete();
+    }
+
+    @Override
+    public void setComplete(boolean complete) {
+        // Leaving work (e.g. shift over) before a fetch got going: give the claim back
+        if (complete && fetch != null) finishFetch();
+        super.setComplete(complete);
+    }
+
+    // -------------------------------------------------------------------------
+    // Helpers
+    // -------------------------------------------------------------------------
     private EngineeringHub getHub() {
-        if (colonistam.getCurrentTile() == null) return null;
-        if (colonistam.getCurrentTile().getBuilding() instanceof EngineeringHub hub) return hub;
-        return null;
+        return colonist.getAssignedBuilding() instanceof EngineeringHub hub ? hub : null;
     }
 
-    private void checkProj(BuildingProject project, EngineeringHub engHub) {
-        switch (project.getProgress()) {
-            case COLLECTING -> haulMaterials(project, engHub);
-            case RECRUITING -> colonist.setStatus("Waiting for project to start: " + project.getName());
-            case BUILDING   -> {
-                setDes(project.getTargetTile());
-                if (colonistam.getCurrentTile() == project.getTargetTile()) {
-                    boolean done = project.doWork();
-                    colonist.setStatus("Building " + project.getName()
-                            + " (" + project.getWorkProgress() + "%)");
-                    if (done) finishProject(project, engHub);
-                }
-            }
-            case DONE -> finishProject(project, engHub);
+    private void moveTo(Coords coords) {
+        if (!getMicroQueue().isQueued(MoveAction.class)) {
+            queueAction(new QueuedAction(new MoveAction(colonistam, coords), 10, true, true));
         }
-    }
-
-    private void haulMaterials(BuildingProject project, EngineeringHub engHub) {
-        // Already carrying a delivery — head to hub to deposit
-        Delivery pending = colonist.getInventory().getDeliveries().stream()
-                .filter(d -> d.getDestination() == project.getPartition())
-                .findFirst().orElse(null);
-
-        if (pending != null) {
-            setDes(colonistam.getFirstTile(engHub));
-            if (colonistam.getCurrentTile().getBuilding() == engHub) {
-                for (ItemStack stack : pending.getItems()) {
-                    project.depositMaterial(stack.getItem(), stack.getQuantity());
-                }
-                colonist.getInventory().removeDelivery(pending);
-                pending.getSource().releaseTransportClaim();
-                if (project.isFullyStocked()) {
-                    engHub.advanceProject(project, Progress.RECRUITING);
-                }
-            }
-            return;
-        }
-
-        // Nothing carrying — claim and search
-        List<ItemStack> needed = project.getStillNeeded();
-        if (needed.isEmpty()) return;
-
-        Item item = needed.get(0).getItem();
-        Class<? extends Item> itemClass = item.getClass();
-        long currentTick = colonistam.getTime().tick();
-
-        // Check cooldown — give up until reassigned
-        if (colonistam.getMemory().isClassOnCooldown(itemClass, currentTick)) {
-            colonist.setStatus("Waiting — recent search for " + item.getName() + " failed");
-            return;
-        }
-
-        ItemStack claimed = project.claimMaterial(itemClass);
-        if (claimed == null) return; // another builder already claimed this
-
-        // Check memory for a known location first
-        Tile known = colonistam.getMemory().recallClassLocation(itemClass);
-        if (known != null) {
-            // We remember where this resource was — go straight there
-            setDes(known);
-            Delivery delivery = new Delivery(
-
-            );
-            colonist.getInventory().addDelivery(delivery);
-        } else {
-            // No memory — create a SearchTile to find it
-            SearchTile searchTile = new SearchTile(new ClassSearch(needed.get(0).getQuantity(),new Coords(2,2), new Coords(2,3),itemClass));
-            setDes(searchTile);
-            colonist.setStatus("Searching for " + item.getName() + " for " + project.getName());
-        }
-    }
-    private boolean assignToProject(BuildingProject project, BuildJob job) {
-        if (project.addBuilder(colonist)) {
-            job.addProject(project);
-            colonist.setStatus("Assigned to " + project.getName());
-            return true;
-        }
-        return false;
-    }
-
-    private void finishProject(BuildingProject project, EngineeringHub engHub) {
-        ((BuildJob) colonist.getJob()).removeProject(project);
-        if (engHub != null) engHub.completeProject(project);
-        colonist.setStatus("Completed " + project.getName());
     }
 }

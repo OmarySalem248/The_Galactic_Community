@@ -3,10 +3,10 @@ package Game.Engine.Buildings;
 import Game.Engine.Inventory.Items.Resources.Stone;
 import Game.Engine.Inventory.Items.Resources.Wood;
 
-public class Cafe extends Building{
+public class Cafe extends Recreation {
     public Cafe() {
 
-        super("Cafe", Integer.MAX_VALUE, null,200,BuildingType.RESTRAUNT);
+        super("Cafe", Integer.MAX_VALUE, 200, BuildingType.RESTRAUNT);
 
     }
 
