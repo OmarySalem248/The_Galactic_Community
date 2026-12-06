@@ -92,7 +92,13 @@ public class GameMap {
         getTile(col, row).placeBuilding(building);
     }
 
-    public void addAvatar(ColonistAvatar avatar)    { avatars.add(avatar); }
+    public void addAvatar(ColonistAvatar avatar) {
+        avatars.add(avatar);
+        // Register on its starting tile, otherwise others can't see it there until it first moves
+        if (avatar.getCurrentTile() != null && !avatar.getCurrentTile().getColonists().contains(avatar)) {
+            avatar.getCurrentTile().colonistEnter(avatar);
+        }
+    }
     public void removeAvatar(ColonistAvatar avatar) { avatars.remove(avatar); }
     public List<ColonistAvatar> getAvatars()        { return avatars; }
 
@@ -186,11 +192,9 @@ public class GameMap {
                 int row = origin.row + y;
 
                 Tile tile = getTile(col, row);
-                if (tile == null) break;
+                if (tile == null) continue; // off the map — skip it, but keep checking the others
 
                 tiles.add(tile);
-
-                if (tile.blocksVision()) break; // include blocker but stop here
             }
 
         }

@@ -214,17 +214,20 @@ public class ActionManager {
     // Social
     // -------------------------------------------------------------------------
     private void checkSocialOpportunities(GameTime time) {
-        Tile current = getCurrentTile();
-        if (current == null) return;
-        for (ColonistAvatar other : current.getColonists()) {
-            if (other == colonistav) continue;
-            if (time.minute() == 0 && time.hour() % 2 == 0
-                    && !queue.isQueued(ChitChatAction.class)) {
-                queue.add(new QueuedAction(
-                        new ChitChatAction(colonist, other.getColonist()),
-                        PRIORITY_SOCIAL, true, true));
+        if (!(time.minute() == 0 && time.hour() % 2 == 0)) return;
+        if (colonist.isInteractingAt(time.tick())) return;
+        // Anyone on the 3x3 tiles around us (from the observe pass), not just our own tile
+        List<Tile> nearby = interactable != null ? interactable : List.of(getCurrentTile());
+        for (Tile tile : nearby) {
+            if (tile == null) continue;
+            for (ColonistAvatar other : tile.getColonists()) {
+                if (other == colonistav || other.getStatus().getIsAsleep()) continue;
+                ChitChatAction chat = new ChitChatAction(colonist, other.getColonist());
+                if (chat.claim(time.tick())) {
+                    queue.add(new QueuedAction(chat, PRIORITY_SOCIAL, true, true));
+                }
+                return; // one conversation at a time
             }
-            break;
         }
     }
 

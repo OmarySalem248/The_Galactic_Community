@@ -25,6 +25,34 @@ public abstract class InteractAction  extends MacroAction {
         this.rel2 = getOrCreate(c2, c1);
     }
 
+    private static final Object CLAIM_LOCK = new Object();
+
+    /**
+     * Atomically reserve both colonists for this interaction, so a pair only ever has one
+     * conversation going (both used to start their own, doubling the effect). The reservation
+     * simply expires after the duration, so an interaction cut short can't leave anyone stuck.
+     * Safe across clock threads: neighbours on different threads may both try at once.
+     * @return true if both were free and are now reserved
+     */
+    public boolean claim(long now) {
+        synchronized (CLAIM_LOCK) {
+            if (c1.isInteractingAt(now) || c2.isInteractingAt(now)) return false;
+            c1.setInteractingUntil(now + duration);
+            c2.setInteractingUntil(now + duration);
+            return true;
+        }
+    }
+
+    /** The action queue runs execute(); an interaction advances one tick per call. */
+    @Override
+    public boolean execute() {
+        return tick();
+    }
+
+    /** Interactions have no micro actions. */
+    @Override
+    public void updateQueue() {}
+
     /** Called each tick — returns true when complete. */
     public boolean tick() {
         onTick();
