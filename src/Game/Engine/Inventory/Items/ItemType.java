@@ -4,5 +4,7 @@ public enum ItemType {
     FOOD,
     MEDICINE,
     SEED,
-    RESOURCE
+    RESOURCE,
+    ORE,
+    GEM
 }

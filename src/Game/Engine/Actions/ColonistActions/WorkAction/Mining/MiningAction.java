@@ -249,9 +249,25 @@ public class MiningAction extends WorkAction {
             lastStore = null;
         }
         if (now < storeRetryTick) return false;
-        lastStore = new StoreAction(colonistam, mine.getPreferredStorage(), mine, ItemType.RESOURCE);
+        ItemType type = heaviestType(mine.getInv());
+        if (type == null) return false;
+        lastStore = new StoreAction(colonistam, mine.getPreferredStorage(), mine, type);
         queueAction(new QueuedAction(lastStore, 100, true, true));
         return true;
+    }
+
+    /** Mine goods come in three types (stone, ore, gems); a store trip takes the one using the most room. */
+    private static final ItemType[] MINE_TYPES = { ItemType.RESOURCE, ItemType.ORE, ItemType.GEM };
+
+    private static ItemType heaviestType(Inventory inv) {
+        ItemType best = null;
+        float bestWeight = 0;
+        for (ItemType t : MINE_TYPES) {
+            float w = 0;
+            for (ItemStack s : inv.getByType(t)) w += s.getTotalWeight();
+            if (w > bestWeight) { bestWeight = w; best = t; }
+        }
+        return best;
     }
 
     private boolean canAcceptAny(Inventory inv) {
