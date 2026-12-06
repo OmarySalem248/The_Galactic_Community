@@ -218,8 +218,11 @@ public class ActionManager {
         if (colonist.isInteractingAt(time.tick())) return;
         // Anyone on the 3x3 tiles around us (from the observe pass), not just our own tile
         List<Tile> nearby = interactable != null ? interactable : List.of(getCurrentTile());
+        Building here = getCurrentTile() != null ? getCurrentTile().getBuilding() : null;
         for (Tile tile : nearby) {
             if (tile == null) continue;
+            // Walls between: only talk to someone in the same building, or both outdoors (null == null)
+            if (tile.getBuilding() != here) continue;
             for (ColonistAvatar other : tile.getColonists()) {
                 if (other == colonistav || other.getStatus().getIsAsleep()) continue;
                 ChitChatAction chat = new ChitChatAction(colonist, other.getColonist());
