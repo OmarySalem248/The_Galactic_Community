@@ -4,6 +4,7 @@ import Game.Engine.Actions.ColonistActions.ColonistAction;
 import Game.Engine.Actions.Queue.ActionQueue;
 import Game.Engine.Actions.Queue.QueuedAction;
 import Game.Engine.Colonist.ActionManager;
+import Game.Engine.Inventory.Delivery;
 
 public abstract class MacroAction extends ColonistAction {
 
@@ -22,6 +23,8 @@ public abstract class MacroAction extends ColonistAction {
         updateQueue();
 
         microQueue.tick();
+        // Register goods picked up this tick right away, so they're never shown nowhere
+        if (carryCandidate != null) trackCarried(carryCandidate);
         return complete;
     }
     public boolean getComplete() {
@@ -34,6 +37,29 @@ public abstract class MacroAction extends ColonistAction {
 
     public void setComplete(boolean complete){
         this.complete = complete;
+        if (complete && carried != null) {
+            colonist.getInventory().removeDelivery(carried);
+            carried = null;
+        }
+    }
+
+    private Delivery carried; // delivery this action is carrying, shown on the colonist
+    private Delivery carryCandidate; // delivery to show on the colonist once it holds something
+
+    /** Declare the delivery this action fills; it's shown on the colonist while it holds goods. */
+    protected void carries(Delivery delivery) {
+        this.carryCandidate = delivery;
+    }
+
+    /**
+     * Register a delivery this action is carrying on the colonist, so goods in transit show up
+     * (e.g. in the colonist window) instead of seeming to vanish. Removed when the action completes.
+     */
+    protected void trackCarried(Delivery delivery) {
+        if (carried == null && !delivery.isEmpty()) {
+            carried = delivery;
+            colonist.getInventory().addDelivery(delivery);
+        }
     }
 
     public void queueAction(QueuedAction action){

@@ -28,6 +28,7 @@ public class StoreAction extends MacroAction {
     public StoreAction(ActionManager colonist, Building dest, Building origin, ItemType type) {
         super("Store", colonist);
         this.delivery = new Delivery();
+        carries(delivery);
         this.dest = dest;
         this.originBuilding = origin;
         this.origin = origin.getInv();
@@ -55,6 +56,7 @@ public class StoreAction extends MacroAction {
                 }
                 Coords target = destCoords();
                 if (target == null) return; // no known storage yet, wait
+                if (dest != null) delivery.setDestination(dest.getInv());
 
                 if (!colonistam.getCurrentTile().getCoords().equals(target)) {
                     if (!getMicroQueue().isQueued(MoveAction.class)) {
@@ -66,6 +68,7 @@ public class StoreAction extends MacroAction {
                             && !canAcceptAny(build.getInv())) {
                         // Storage is full: carry what's left back to where it came from
                         storageFull = true;
+                        delivery.setDestination(origin);
                         setStage(SearchStage.RETURNING);
                         return;
                     }

@@ -48,6 +48,7 @@ public class SearchAction extends MacroAction {
         super("Search", colonist);
         this.search = search;
         this.delivery = new Delivery();
+        carries(delivery);
     }
 
     public Tile getFoundTile() { return foundTile; }
