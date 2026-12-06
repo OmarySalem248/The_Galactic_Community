@@ -1,7 +1,9 @@
-package Game.Engine.Actions.ColonistActions.WorkAction;
+package Game.Engine.Actions.ColonistActions.WorkAction.Building;
 
 import Game.Engine.Actions.ColonistActions.GenericMacroActions.FetchAction;
 import Game.Engine.Actions.ColonistActions.GenericMicroActions.MoveAction;
+import Game.Engine.Actions.ColonistActions.WorkAction.Building.BuildMicros.ConstructAction;
+import Game.Engine.Actions.ColonistActions.WorkAction.WorkAction;
 import Game.Engine.Actions.Queue.QueuedAction;
 import Game.Engine.Buildings.EngineeringHub;
 import Game.Engine.Buildings.Projects.BuildingProject;
@@ -9,9 +11,6 @@ import Game.Engine.Buildings.Projects.Progress;
 import Game.Engine.Colonist.ActionManager;
 import Game.Engine.Colonist.Career.Job.BuildJob;
 import Game.Engine.Colonist.Memory.Search.ClassSearch;
-import Game.Engine.Event.BuildingCompleteEvent;
-import Game.Engine.Event.GameEvent;
-import Game.Engine.Event.GameEventType;
 import Game.Engine.Inventory.Items.Item;
 import Game.Engine.Inventory.Items.ItemStack;
 import Game.Engine.Map.Tiles.Coords;
@@ -19,7 +18,7 @@ import Game.Engine.Map.Tiles.Coords;
 /**
  * A builder's shift. Each tick it picks one step and queues it as a micro/macro action:
  * <ul>
- *   <li>assigned project BUILDING: walk to the site and work on it</li>
+ *   <li>assigned project BUILDING: walk to the site and queue a ConstructAction there</li>
  *   <li>otherwise, at the hub: haul a missing material for a COLLECTING project (FetchAction),
  *       or join a project that needs builders</li>
  * </ul>
@@ -43,6 +42,10 @@ public class EngineerCheckAction extends WorkAction {
         if (fetch != null) {
             if (!fetch.getComplete()) return; // still hauling
             finishFetch();
+        }
+        if (getMicroQueue().isQueued(ConstructAction.class)) {
+            if (job.getTopProj() != null) showBuildProgress(job.getTopProj());
+            return; // still building
         }
         if (!getMicroQueue().isEmpty()) return; // still walking somewhere
 
@@ -91,20 +94,20 @@ public class EngineerCheckAction extends WorkAction {
     // -------------------------------------------------------------------------
     // Building on site
     // -------------------------------------------------------------------------
+    /** Walk to the site, then queue the construction work there. */
     private void build(BuildingProject project, EngineeringHub hub) {
         Coords site = project.getTargetTile().getCoords();
         if (!colonistam.getCurrentTile().same(site)) {
             moveTo(site);
             return;
         }
-        boolean done = project.doWork();
+        // The work itself is a micro, like tending/harvesting for farmers
+        queueAction(new QueuedAction(new ConstructAction(colonistam, project, hub), 50, true, true));
+        showBuildProgress(project);
+    }
+
+    private void showBuildProgress(BuildingProject project) {
         setName("Building " + project.getName() + " (" + project.getWorkProgress() + "%)");
-        if (done && !project.isCompleted()) {
-            if (hub != null) hub.completeProject(project);
-            colonistam.getEventBus().fire(new GameEvent<>(GameEventType.BUILDING_COMPLETE,
-                    new BuildingCompleteEvent(project)));
-        }
-        if (done) leaveProject(project);
     }
 
     private void leaveProject(BuildingProject project) {
