@@ -143,10 +143,19 @@ public class ActionManager {
             if (currentWork != null && currentWork.hasNothingLeftToDo()) {
                 currentWork.setReminder(colonist.getAssignedBuilding());
                 workDone = true;
-                Tile homeTile = getFirstTile(colonist.getDwelling());
-                if (homeTile != null && !queue.isQueued(MoveAction.class)) {
-                    queue.add(new QueuedAction(new MoveAction(this, homeTile.getCoords()), PRIORITY_MOVE, false, true));
-                }
+                goHome();
+            }
+        }
+
+        // Shift over: wrap up once nothing is in hand, then head home.
+        if (!status().getshouldWork()) {
+            WorkAction currentWork = queue.getWork();
+            if (currentWork != null && currentWork.canStopNow()) {
+                // Work with its own reminders stays off until it's next needed;
+                // other work simply resumes next shift.
+                if (currentWork.setReminder(colonist.getAssignedBuilding())) workDone = true;
+                currentWork.setComplete(true);
+                goHome();
             }
         }
 
@@ -238,6 +247,13 @@ public class ActionManager {
             throw new RuntimeException("Work action missing ActionManager constructor", e);
         } catch (Exception e) {
             throw new RuntimeException("Failed to queue work action", e);
+        }
+    }
+
+    private void goHome() {
+        Tile homeTile = getFirstTile(colonist.getDwelling());
+        if (homeTile != null && !queue.isQueued(MoveAction.class)) {
+            queue.add(new QueuedAction(new MoveAction(this, homeTile.getCoords()), PRIORITY_MOVE, false, true));
         }
     }
 

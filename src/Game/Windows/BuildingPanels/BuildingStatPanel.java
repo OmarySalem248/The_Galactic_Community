@@ -1,6 +1,7 @@
 package Game.Windows.BuildingPanels;
 
 import Game.Engine.Buildings.Building;
+import Game.Engine.Time.GameTime;
 import javax.swing.*;
 import java.awt.*;
 
@@ -68,4 +69,15 @@ public abstract class BuildingStatPanel extends JPanel {
      * if they need live updates (e.g. farm incubator status, project progress).
      */
     public void refresh() {}
+
+    private GameTime time; // game time of the latest refresh, null before the first tick
+
+    /** Called each game tick: records the time, then refreshes. */
+    public void refresh(GameTime time) {
+        this.time = time;
+        refresh();
+    }
+
+    /** Game time of the latest tick refresh (null if none yet), for time-dependent displays. */
+    protected GameTime getGameTime() { return time; }
 }

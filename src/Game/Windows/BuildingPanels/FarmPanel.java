@@ -86,7 +86,7 @@ public class FarmPanel extends BuildingStatPanel {
         freeSlots.setText("Free slots: " + farm.getFreeInc().size());
 
         // Labels/colours only — dropdowns are left to the player
-        for (IncPanel panel : incPanels) panel.refresh();
+        for (IncPanel panel : incPanels) panel.refresh(getGameTime());
 
         revalidate(); // inventory row count can change
         repaint();

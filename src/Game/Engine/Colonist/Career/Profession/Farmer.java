@@ -14,9 +14,10 @@ public class Farmer extends Profession {
 
     public String getName() { return "Farmer"; }
 
+    /** Farmers may work 08:00–22:00, but only go in when a reminder says something is due. */
     @Override
     public boolean isItWorkHours(GameTime time){
-        return true;
+        return time.hour() >= 8 && time.hour() < 22;
     }
 
     @Override
