@@ -27,7 +27,12 @@ import java.util.List;
 public class FarmAction extends WorkAction {
 
     private static final float NEAR_FULL_RATIO = 0.85f;
+    /** After finding storage full, wait this many ticks (minutes) before trying again. */
+    private static final int STORAGE_FULL_RETRY_TICKS = 120;
     private final FarmJob job;
+
+    private StoreAction lastStore = null;
+    private int storeRetryTick = Integer.MIN_VALUE;
 
     public FarmAction(ActionManager colonist) {
         super("Farming", colonist);
@@ -49,10 +54,9 @@ public class FarmAction extends WorkAction {
         }
 
         // Farm near full — store goods (highest priority so harvests don't get blocked)
-        if (isFarmNearFull(farm) && !getMicroQueue().isQueued(StoreAction.class)) {
+        if (isFarmNearFull(farm)) {
             ItemType t = farm.getInv().hasType(ItemType.FOOD) ? ItemType.FOOD : ItemType.SEED;
-            queueAction(new QueuedAction(
-                    new StoreAction(colonistam, farm.getPreferredStorage(), farm.getInv(), t), 200, true, true));
+            queueStore(farm, t, 200);
         }
 
         // No seeds anywhere and no active incubators — go search for seeds
@@ -96,10 +100,25 @@ public class FarmAction extends WorkAction {
         }
 
         // Last resort — store leftover food
-        if (farm.getInv().hasAvailableType(ItemType.FOOD) && !getMicroQueue().isQueued(StoreAction.class)) {
-            queueAction(new QueuedAction(
-                    new StoreAction(colonistam, farm.getPreferredStorage(), farm.getInv(), ItemType.FOOD), 100, true, true));
+        if (farm.getInv().hasAvailableType(ItemType.FOOD)) {
+            queueStore(farm, ItemType.FOOD, 100);
         }
+    }
+
+    /**
+     * Queue a store trip unless one is already running, or the last one found storage
+     * full recently — otherwise the farmer walks back and forth with goods that can't fit.
+     */
+    private void queueStore(Farm farm, ItemType type, int priority) {
+        if (getMicroQueue().isQueued(StoreAction.class)) return;
+        int now = colonistam.getTime() != null ? colonistam.getTime().tick() : 0;
+        if (lastStore != null && lastStore.getComplete()) {
+            if (lastStore.wasStorageFull()) storeRetryTick = now + STORAGE_FULL_RETRY_TICKS;
+            lastStore = null;
+        }
+        if (now < storeRetryTick) return;
+        lastStore = new StoreAction(colonistam, farm.getPreferredStorage(), farm.getInv(), type);
+        queueAction(new QueuedAction(lastStore, priority, true, true));
     }
 
     @Override

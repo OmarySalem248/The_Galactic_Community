@@ -19,6 +19,10 @@ public class StoreAction extends MacroAction {
     private final Inventory origin;
     private final ItemType type;
     private SearchStage stage = SearchStage.COLLECTING;
+    private boolean storageFull = false;
+
+    /** True if this store trip ended because the destination had no room. */
+    public boolean wasStorageFull() { return storageFull; }
 
     public StoreAction(ActionManager colonist, Building dest, Inventory origin, ItemType type) {
         super("Store", colonist);
@@ -63,6 +67,7 @@ public class StoreAction extends MacroAction {
                             if (!s.isEmpty()) s.remove(origin.add(s.getItem(), s.getQuantity()));
                         }
                         colonist.setStatus("Storage full, could not store goods");
+                        storageFull = true;
                         setComplete(true);
                         return;
                     }

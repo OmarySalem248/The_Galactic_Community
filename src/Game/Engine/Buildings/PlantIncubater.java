@@ -30,6 +30,7 @@ public class PlantIncubater implements Tickable {
     private  boolean harvSched = false;
 
     private boolean dead = false;
+    private boolean scheduled = false; // true while a tick chain for this incubator is queued in the clock
 
     public PlantIncubater() {}
 
@@ -41,13 +42,22 @@ public class PlantIncubater implements Tickable {
         this.ticksSinceDayStart = 0;
         this.tendsDue = plant.getDailyMain();
         this.dead = false;
-        eventBus.fire(new GameEvent<>(GameEventType.SCHEDULE_TICKABLE,
-                new ScheduleRequest(this, plant.getDelay())));
+        // If the previous plant's tick chain is still alive (harvested + replanted within
+        // one tick interval), reuse it. Scheduling again would make this incubator tick
+        // twice as often, and every replant would stack another chain on top.
+        if (!scheduled) {
+            scheduled = true;
+            eventBus.fire(new GameEvent<>(GameEventType.SCHEDULE_TICKABLE,
+                    new ScheduleRequest(this, plant.getDelay())));
+        }
     }
 
     @Override
     public long tick(GameTime time) {
-        if (dead || plant == null) return -1;
+        if (dead || plant == null) {
+            scheduled = false; // chain ends here
+            return -1;
+        }
 
         ticksSinceLastTend += TEND_INTERVAL_TICKS;
 
@@ -61,6 +71,7 @@ public class PlantIncubater implements Tickable {
         long overdueBy = ticksSinceLastTend - plant.getDelay();
         if (overdueBy >= DEATH_GRACE_TICKS && !plant.isMatured()) {
             kill();
+            scheduled = false;
             return -1;
         }
 
