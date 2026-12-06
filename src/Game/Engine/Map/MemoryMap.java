@@ -2,6 +2,8 @@ package Game.Engine.Map;
 
 import Game.Engine.Buildings.Building;
 import Game.Engine.Buildings.BuildingType;
+import Game.Engine.Environment.EnviroObject;
+import Game.Engine.Environment.EnviroType;
 import Game.Engine.Inventory.Inventory;
 import Game.Engine.Inventory.Items.ItemStack;
 import Game.Engine.Map.Tiles.*;
@@ -74,6 +76,165 @@ public class MemoryMap extends GameMap {
             }
         }
 
+        observeEnviro(updating, realTile, tick);
+    }
+
+    // -----------------------------------------------------------------------
+    // Environmental objects (trees, ...) — remembered like buildings, keyed by type
+    // -----------------------------------------------------------------------
+
+    private final Map<EnviroType, Map<Integer, EnviroSnapshot>> enviroSnaps = new HashMap<>();
+
+    /** Refresh what this tile holds. Only called when the tile is in view, so memory can go stale in between. */
+    private void observeEnviro(MemoryTile memTile, Tile realTile, long tick) {
+        EnviroObject obj = realTile.getEnviro(); // read once: it can be swapped by another thread
+        EnviroSnapshot old = memTile.getEnviroSnap();
+        if (obj != null) {
+            EnviroSnapshot fresh = EnviroSnapshot.of(obj, realTile.getCoords(), tick);
+            if (old != null && old.id() != fresh.id()) removeEnviroSnap(old);
+            memTile.setEnviroSnap(fresh);
+            enviroSnaps.computeIfAbsent(fresh.type(), k -> new HashMap<>()).put(fresh.id(), fresh);
+        } else if (old != null) {
+            removeEnviroSnap(old);
+            memTile.setEnviroSnap(null);
+        }
+    }
+
+    private void removeEnviroSnap(EnviroSnapshot snap) {
+        Map<Integer, EnviroSnapshot> ofType = enviroSnaps.get(snap.type());
+        if (ofType != null) ofType.remove(snap.id());
+    }
+
+    /** All remembered objects of a type ("what trees do I remember?"). */
+    public synchronized Collection<EnviroSnapshot> getEnviroSnaps(EnviroType type) {
+        Map<Integer, EnviroSnapshot> ofType = enviroSnaps.get(type);
+        return ofType == null ? List.of() : new ArrayList<>(ofType.values());
+    }
+
+    /** The remembered object with this id, or null if the colonist no longer remembers it as this type. */
+    public synchronized EnviroSnapshot getEnviroSnap(EnviroType type, int id) {
+        Map<Integer, EnviroSnapshot> ofType = enviroSnaps.get(type);
+        return ofType == null ? null : ofType.get(id);
+    }
+
+    /** Closest remembered object of this type within {@code maxDist} (Manhattan) of {@code from}, or null. */
+    public synchronized EnviroSnapshot nearestEnviro(EnviroType type, Coords from, int maxDist) {
+        Map<Integer, EnviroSnapshot> ofType = enviroSnaps.get(type);
+        if (ofType == null) return null;
+        EnviroSnapshot best = null;
+        int bestDist = Integer.MAX_VALUE;
+        for (EnviroSnapshot s : ofType.values()) {
+            int d = manhattan(from, s.coords());
+            if (d <= maxDist && d < bestDist) {
+                best = s;
+                bestDist = d;
+            }
+        }
+        return best;
+    }
+
+    // -----------------------------------------------------------------------
+    // Pathing over remembered tiles
+    // -----------------------------------------------------------------------
+
+    // x first, then y, so ties follow the old straight-line movement
+    private static final int[][] STEPS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+
+    /**
+     * First step of the shortest known path from {@code from} to {@code to}, going round remembered
+     * obstacles. With {@code adjacent}, any free tile next to {@code to} (diagonals count) is the goal —
+     * used to walk up to something that blocks movement, like a tree.
+     * @return coords of the next tile, or null if no path through known tiles exists
+     */
+    public synchronized Coords firstStep(Coords from, Coords to, boolean adjacent) {
+        if (isGoal(from, to, adjacent)) return null;
+        Map<Coords, Coords> cameFrom = new HashMap<>();
+        ArrayDeque<Coords> queue = new ArrayDeque<>();
+        cameFrom.put(from, from);
+        queue.add(from);
+        while (!queue.isEmpty()) {
+            Coords cur = queue.poll();
+            for (int[] s : STEPS) {
+                Coords next = new Coords(cur.x() + s[0], cur.y() + s[1]);
+                if (cameFrom.containsKey(next)) continue;
+                MemoryTile t = getTile(next.x(), next.y());
+                if (t == null || t.blocksMovement()) continue;
+                cameFrom.put(next, cur);
+                if (isGoal(next, to, adjacent)) {
+                    // Walk back to the step right after 'from'
+                    Coords step = next;
+                    while (!cameFrom.get(step).equals(from)) step = cameFrom.get(step);
+                    return step;
+                }
+                queue.add(next);
+            }
+        }
+        return null;
+    }
+
+    private static boolean isGoal(Coords c, Coords to, boolean adjacent) {
+        if (!adjacent) return c.equals(to);
+        return Math.max(Math.abs(c.x() - to.x()), Math.abs(c.y() - to.y())) <= 1;
+    }
+
+    /**
+     * Nearest reachable, unblocked known tile that borders unexplored ground, within {@code radius}
+     * (Manhattan) of {@code origin}. Used for exploring. Tiles in {@code skip} are ignored.
+     * @return its coords, or null if there's nothing left to explore in range
+     */
+    public synchronized Coords nearestFrontier(Coords from, Coords origin, int radius, Set<Coords> skip) {
+        Set<Coords> seen = new HashSet<>();
+        ArrayDeque<Coords> queue = new ArrayDeque<>();
+        seen.add(from);
+        queue.add(from);
+        while (!queue.isEmpty()) {
+            Coords cur = queue.poll();
+            if (!cur.equals(from) && !skip.contains(cur) && manhattan(cur, origin) <= radius && bordersUnknown(cur)) {
+                return cur;
+            }
+            for (int[] s : STEPS) {
+                Coords next = new Coords(cur.x() + s[0], cur.y() + s[1]);
+                if (!seen.add(next)) continue;
+                MemoryTile t = getTile(next.x(), next.y());
+                if (t == null || t.blocksMovement()) continue;
+                queue.add(next);
+            }
+        }
+        return null;
+    }
+
+    /** True if a neighbour is fog, or beyond what this memory map has grown to cover yet. */
+    private boolean bordersUnknown(Coords c) {
+        for (int[] s : STEPS) {
+            int col = c.x() + s[0], row = c.y() + s[1];
+            if (col < 0 || row < 0) continue; // real map edge
+            if (col >= cols) { if (!eastEdgeKnown) return true; continue; }
+            if (row >= rows) { if (!southEdgeKnown) return true; continue; }
+            if (isFog(col, row)) return true;
+        }
+        return false;
+    }
+
+    // The memory grid only grows as far as the colonist has seen, so the far edges of the real map
+    // look like unexplored ground until the colonist has stood next to them.
+    private boolean eastEdgeKnown = false;
+    private boolean southEdgeKnown = false;
+
+    /**
+     * Call after observing from {@code stoodAt}: neighbouring tiles are always observed, so if the grid
+     * still ends right beside the colonist, that's the real edge of the map.
+     */
+    public synchronized void noteEdges(Coords stoodAt) {
+        if (stoodAt.x() + 1 >= cols) eastEdgeKnown = true;
+        if (stoodAt.y() + 1 >= rows) southEdgeKnown = true;
+    }
+
+    private static int manhattan(Coords a, Coords b) {
+        return Math.abs(a.x() - b.x()) + Math.abs(a.y() - b.y());
+    }
+
+    public MemoryTile getTile(Coords c) {
+        return getTile(c.x(), c.y());
     }
 
     public void logSnap(BuildingSnapshot snap) {
@@ -128,10 +289,10 @@ public class MemoryMap extends GameMap {
 
     @Override
     public MemoryTile getTile(int col, int row){
+        // Bounds first: indexing the grid with an out-of-range tile throws
+        if (col < 0 || col >= cols || row < 0 || row >= rows) return null;
         Tile tile = grid[row][col];
         if ( tile instanceof FogTile) return null;
-
-        if (col < 0 || col >= cols || row < 0 || row >= rows) return null;
 
         if (tile == null) {
             return  null;

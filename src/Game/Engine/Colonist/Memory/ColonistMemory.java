@@ -2,6 +2,7 @@ package Game.Engine.Colonist.Memory;
 
 import Game.Engine.Colonist.Memory.Search.SearchRecord;
 import Game.Engine.Colonist.Memory.Search.SearchResult;
+import Game.Engine.Environment.EnviroType;
 import Game.Engine.Event.GameEventBus;
 import Game.Engine.Inventory.Items.Item;
 import Game.Engine.Inventory.Items.ItemType;
@@ -131,6 +132,24 @@ public class ColonistMemory {
 
 
 
+// ---- Environmental object search history (trees, ...) ----
+
+    private final Map<EnviroType, SearchRecord> enviroSearchHistory = new HashMap<>();
+
+    public void recordEnviroSearch(EnviroType type, SearchResult result, long currentTick, Tile foundAt) {
+        long cooldown = result == SearchResult.FAILED ? currentTick + SEARCH_COOLDOWN_TICKS : 0;
+        enviroSearchHistory.put(type, new SearchRecord(result, cooldown, foundAt));
+    }
+
+    public SearchRecord getEnviroSearchRecord(EnviroType type) {
+        return enviroSearchHistory.get(type);
+    }
+
+    public boolean isEnviroOnCooldown(EnviroType type, long currentTick) {
+        SearchRecord rec = enviroSearchHistory.get(type);
+        return rec != null && rec.isOnCooldown(currentTick);
+    }
+
     /** Returns all tiles the colonist has seen — useful for biased wandering. */
 
     public boolean hasSeen(Tile tile) {
@@ -144,6 +163,7 @@ public class ColonistMemory {
     public void observe(Coords coords) {
         MemoryTile current = (MemoryTile) memoryMap.getTileFromCoords(coords);
         FOVCalculator.calculate(current, 12,  eventBus, memoryMap);
+        memoryMap.noteEdges(coords);
 
     }
 }

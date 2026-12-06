@@ -4,6 +4,7 @@ package Game.Engine.Map.Tiles;
 import Game.Engine.Buildings.Building;
 import Game.Engine.Buildings.Projects.BuildingProject;
 import Game.Engine.Colonist.ColonistAvatar;
+import Game.Engine.Environment.EnviroObject;
 import Game.Engine.Event.GameEvent;
 import Game.Engine.Event.GameEventBus;
 import Game.Engine.Event.GameEventType;
@@ -76,11 +77,27 @@ public class Tile {
     }
 
     public boolean isEmpty() {
-        return (!hasBuilding() && getColonists().isEmpty());
+        return (!hasBuilding() && !hasEnviro() && getColonists().isEmpty());
     }
     public boolean blocksVision() {
-        // Buildings block vision — terrain blocking can be added here later
-        return hasBuilding();
+        // Buildings and environmental objects (trees, rocks) block vision
+        return hasBuilding() || hasEnviro();
+    }
+
+    /** Environmental objects can't be walked through; buildings can (colonists go inside them). */
+    public boolean blocksMovement() {
+        return hasEnviro();
+    }
+
+    // Swapped from colonist threads (tree felled) while others read it for FOV/pathing
+    private volatile EnviroObject enviro = null;
+
+    public EnviroObject getEnviro()  { return enviro; }
+    public boolean hasEnviro()       { return enviro != null; }
+
+    public void placeEnviro(EnviroObject obj) {
+        if (obj != null) obj.setCoords(this.coords);
+        this.enviro = obj;
     }
     public BuildingProject getBuildProject() { return buildProject; }
     public void setBuildProject(BuildingProject p) { this.buildProject = p; }

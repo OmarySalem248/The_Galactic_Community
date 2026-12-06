@@ -13,6 +13,8 @@ public enum GameEventType {
 
     TILE_NEIGHBOURS,
 
-    BUILDING_COMPLETE
+    BUILDING_COMPLETE,
+
+    ENVIRO_DAMAGE
 
 }

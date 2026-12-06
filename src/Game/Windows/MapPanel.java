@@ -1,6 +1,8 @@
 package Game.Windows;
 
 import Game.Engine.Colonist.ColonistAvatar;
+import Game.Engine.Environment.EnviroObject;
+import Game.Engine.Environment.EnviroType;
 import Game.Engine.Game;
 import Game.Engine.Time.GameClock;
 import Game.Engine.Map.GameMap;
@@ -89,7 +91,7 @@ public class MapPanel extends JPanel {
                 g2.fillRect(x, y, CELL, CELL);
 
                 // Build mode highlight on empty tiles
-                if (game.getBuildMode().isActive() && !tile.hasBuilding()) {
+                if (game.getBuildMode().isActive() && !tile.hasBuilding() && !tile.hasEnviro()) {
                     g2.setColor(new Color(100, 200, 100, 40));
                     g2.fillRect(x, y, CELL, CELL);
                     g2.setColor(new Color(100, 200, 100, 120));
@@ -122,6 +124,24 @@ public class MapPanel extends JPanel {
                         FontMetrics fm = g2.getFontMetrics();
                         String wip = "WIP";
                         g2.drawString(wip, x + (CELL - fm.stringWidth(wip)) / 2, y + CELL - 4);
+                    }
+                }
+
+                // Environmental object (tree / regrowing tree)
+                EnviroObject enviro = tile.getEnviro();
+                if (enviro != null) {
+                    boolean grown = enviro.getType() == EnviroType.TREE;
+                    int size = grown ? CELL - 12 : CELL / 3;
+                    int off = (CELL - size) / 2;
+                    g2.setColor(new Color(0x5C3A1E)); // trunk
+                    g2.fillRect(x + CELL / 2 - 2, y + CELL / 2, 4, CELL / 2 - 4);
+                    g2.setColor(grown ? new Color(0x2E8B3A) : new Color(0x7CCB6A));
+                    g2.fillOval(x + off, y + off - (grown ? 3 : 0), size, size);
+                    // Damaged trees show how much is left
+                    if (grown && enviro.getHealth() < enviro.getMaxHealth()) {
+                        g2.setColor(new Color(0xE0B040));
+                        int w = (CELL - 8) * enviro.getHealth() / enviro.getMaxHealth();
+                        g2.fillRect(x + 4, y + CELL - 5, w, 2);
                     }
                 }
 

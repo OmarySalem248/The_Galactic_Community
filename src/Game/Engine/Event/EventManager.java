@@ -43,6 +43,14 @@ public class EventManager {
             BuildingCompleteEvent done = (BuildingCompleteEvent) event.data();
             game.getColony().completeProject(done.project(), game.getMap());
         });
+        eventBus.subscribe(GameEventType.ENVIRO_DAMAGE, event -> {
+            EnviroDamageEvent hit = (EnviroDamageEvent) event.data();
+            game.getMap().damageEnviro(hit);
+            // Felled: the regrowth stage turns back into a tree after its tree class's growth time
+            if (hit.result().sapling != null) {
+                game.getClock().schedule(hit.result().sapling, hit.result().sapling.getGrowthTicks());
+            }
+        });
 
 
     }

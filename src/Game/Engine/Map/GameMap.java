@@ -3,6 +3,9 @@ package Game.Engine.Map;
 import Game.Engine.Buildings.*;
 import Game.Engine.Colonist.ActionManager;
 import Game.Engine.Colonist.ColonistAvatar;
+import Game.Engine.Environment.*;
+import Game.Engine.Event.EnviroDamageEvent;
+import java.util.concurrent.CopyOnWriteArrayList;
 import Game.Engine.Inventory.Items.Resources.Stone;
 import Game.Engine.Inventory.Items.Resources.Wood;
 import Game.Engine.Inventory.Items.Seed.UberrySeed;
@@ -73,7 +76,77 @@ public class GameMap {
         beginnerSt.getInv().add(new Wood(),10000);
         beginnerSt.getInv().add(new Stone(),10000);
         basicMap.placeBuilding(beginnerSt,1,7);
+        basicMap.placeEnvironment();
         return basicMap;
+    }
+
+    // -----------------------------------------------------------------------
+    // Environmental objects (trees, ...)
+    // -----------------------------------------------------------------------
+
+    private final List<EnviroObject> enviroObjects = new CopyOnWriteArrayList<>();
+
+    /**
+     * Puts the map's trees (and later rocks) down. Hard-coded for now:
+     * world generation replaces this one method later.
+     */
+    public void placeEnvironment() {
+        // A grove north-east of the workplaces, partly in view of the lumber mill
+        int[][] oaks   = {{16, 6}, {17, 6}, {18, 7}, {16, 8}, {19, 5}};
+        int[][] birches = {{17, 8}, {18, 5}, {20, 7}};
+        // A bigger wood in the south-east, out of sight from the mill
+        int[][] farOaks    = {{25, 16}, {27, 16}, {26, 18}, {28, 19}, {24, 20}};
+        int[][] farBirches = {{26, 15}, {29, 17}, {25, 19}, {27, 21}};
+        for (int[] p : oaks)       placeEnviro(new OakTree(),   p[0], p[1]);
+        for (int[] p : birches)    placeEnviro(new BirchTree(), p[0], p[1]);
+        for (int[] p : farOaks)    placeEnviro(new OakTree(),   p[0], p[1]);
+        for (int[] p : farBirches) placeEnviro(new BirchTree(), p[0], p[1]);
+    }
+
+    /** Place an environmental object on an empty tile. Returns false if the tile is taken or off the map. */
+    public boolean placeEnviro(EnviroObject obj, int col, int row) {
+        Tile tile = getTile(col, row);
+        if (tile == null || tile.hasBuilding() || tile.hasEnviro() || tile.getBuildProject() != null) return false;
+        tile.placeEnviro(obj);
+        enviroObjects.add(obj);
+        return true;
+    }
+
+    public List<EnviroObject> getEnviroObjects() { return enviroObjects; }
+
+    /**
+     * A colonist hits the object on {@code coords} (reached through the ENVIRO_DAMAGE event).
+     * Safe to call from parallel tick groups: damage is synchronized on the object, so exactly one
+     * hitter fells it, collects the yield and swaps in the regrowth stage.
+     */
+    public void damageEnviro(EnviroDamageEvent hit) {
+        Tile tile = getTileFromCoords(hit.coords());
+        EnviroObject obj = tile == null ? null : tile.getEnviro();
+        EnviroDamageEvent.Result result = hit.result();
+        if (!(obj instanceof Tree tree) || obj.getId() != hit.targetId()) {
+            result.gone = true; // felled (or replaced) since the colonist last saw it
+            return;
+        }
+        if (!tree.damage(hit.damage())) {
+            result.gone = tree.isDepleted();
+            return;
+        }
+        result.felled = true;
+        result.yield = tree.getYield();
+        GrowingTree sapling = tree.createSapling();
+        sapling.setOnGrown(() -> replaceEnviro(tile, sapling, sapling.grow()));
+        replaceEnviro(tile, tree, sapling);
+        result.sapling = sapling;
+    }
+
+    /** Swap {@code old} for {@code replacement} on the tile, if it's still there. */
+    private void replaceEnviro(Tile tile, EnviroObject old, EnviroObject replacement) {
+        synchronized (tile) {
+            if (tile.getEnviro() != old) return;
+            tile.placeEnviro(replacement);
+        }
+        enviroObjects.remove(old);
+        enviroObjects.add(replacement);
     }
 
     // -----------------------------------------------------------------------
@@ -141,6 +214,8 @@ public class GameMap {
 
     public void moveAvatar(ColonistAvatar avatar, MemoryTile tile) {
         Tile realTile = locate(tile);
+        // Memory can be stale (a tree grew back there): the real map has the final say
+        if (realTile == null || realTile.blocksMovement()) return;
         avatar.getCurrentTile().colonistExit(avatar);
         realTile.colonistEnter(avatar);
         avatar.setCurrentTile(realTile);

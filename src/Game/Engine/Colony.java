@@ -70,8 +70,10 @@ public class Colony {
         colonists.add(new Colonist(this,"Abed",ProfessionRegistry.get("Builder"),20,1000,1,'M',persfact.awkwardDude()));
         colonists.add(new Colonist(this,"Annie",ProfessionRegistry.get("Builder"),19,1000,1,'F',persfact.perfectionist()));
 
-        /*
+        // Woodcutter, for the lumber mill
         colonists.add(new Colonist(this,"Britta",ProfessionRegistry.get("WoodCutter"),28,1000,1,'F',persfact.comedian()));
+
+        /*
         colonists.add(new Colonist(this,"Shirley",ProfessionRegistry.get("Miner"),43,1000,1,'F',persfact.caring()));
         colonists.add(new Colonist(this,"Pierce",ProfessionRegistry.get("Unemployed"),75,1000,1,'M',persfact.turd()));
 
@@ -240,7 +242,7 @@ public class Colony {
 
     public boolean addProject(BuildingProject project, EngineeringHub activeHub) {
         Tile target = project.getTargetTile();
-        if (target.hasBuilding() || target.getBuildProject() != null) return false;
+        if (target.hasBuilding() || target.hasEnviro() || target.getBuildProject() != null) return false;
         if (invMap.canAfford(project.getReqRes())){
             activeHub.addProject(project);
             target.setBuildProject(project);

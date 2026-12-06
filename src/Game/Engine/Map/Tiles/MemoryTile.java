@@ -45,4 +45,15 @@ public class MemoryTile extends Tile {
     public BuildingSnapshot getSnap() {
         return snapshot;
     }
+
+    private EnviroSnapshot enviroSnap;
+
+    public EnviroSnapshot getEnviroSnap()          { return enviroSnap; }
+    public void setEnviroSnap(EnviroSnapshot snap) { this.enviroSnap = snap; }
+
+    /** Pathing runs on memory: a tile is blocked if the colonist remembers an object on it. */
+    @Override
+    public boolean blocksMovement() {
+        return enviroSnap != null;
+    }
 }

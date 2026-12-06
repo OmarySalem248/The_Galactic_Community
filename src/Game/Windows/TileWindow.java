@@ -41,12 +41,17 @@ public class TileWindow {
         JLabel coordLabel = new JLabel("Location: " + tile.col + ", " + tile.row);
         coordLabel.setFont(new Font("Monospaced", Font.PLAIN, 11));
         infoPanel.add(coordLabel);
+        if (tile.hasEnviro()) {
+            JLabel enviroLabel = new JLabel(tile.getEnviro().toString());
+            enviroLabel.setFont(new Font("Monospaced", Font.PLAIN, 11));
+            infoPanel.add(enviroLabel);
+        }
         infoPanel.add(Box.createVerticalStrut(6));
         frame.add(infoPanel, BorderLayout.NORTH);
 
         BuildMode buildMode = game.getBuildMode();
 
-        if (buildMode.isActive() && !tile.hasBuilding()) {
+        if (buildMode.isActive() && !tile.hasBuilding() && !tile.hasEnviro()) {
             // --- Build mode: show building picker ---
             frame.add(buildBuildingPicker(game, tile, frame, parentWindow), BorderLayout.CENTER);
 
