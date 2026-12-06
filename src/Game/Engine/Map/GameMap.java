@@ -13,6 +13,7 @@ import Game.Engine.Inventory.Items.Consumable.Food.UtopiaBar;
 import Game.Engine.Map.Tiles.Coords;
 import Game.Engine.Map.Tiles.MemoryTile;
 import Game.Engine.Map.Tiles.Tile;
+import Game.Engine.Mine.MineMap;
 import Game.Engine.Time.GameTime;
 
 import javax.swing.plaf.PanelUI;
@@ -73,12 +74,21 @@ public class GameMap {
         Storage beginnerSt = new Storage();
         beginnerSt.getInv().add(new UberrySeed(),10);
         beginnerSt.getInv().add(new UtopiaBar(),7);
-        beginnerSt.getInv().add(new Wood(),10000);
-        beginnerSt.getInv().add(new Stone(),10000);
         basicMap.placeBuilding(beginnerSt,1,7);
         basicMap.placeEnvironment();
+        basicMap.mineMap = new MineMap(MINE_SEED);
         return basicMap;
     }
+
+    // -----------------------------------------------------------------------
+    // The mine (invisible 3D map under this one)
+    // -----------------------------------------------------------------------
+
+    private static final long MINE_SEED = 20261206L;
+    private MineMap mineMap;
+
+    /** The MineMap made with this map, or null if this map has none. */
+    public MineMap getMineMap() { return mineMap; }
 
     // -----------------------------------------------------------------------
     // Environmental objects (trees, ...)
@@ -115,9 +125,9 @@ public class GameMap {
     public List<EnviroObject> getEnviroObjects() { return enviroObjects; }
 
     /**
-     * A colonist hits the object on {@code coords} (reached through the ENVIRO_DAMAGE event).
-     * Safe to call from parallel tick groups: damage is synchronized on the object, so exactly one
-     * hitter fells it, collects the yield and swaps in the regrowth stage.
+     * A colonist chops the object on {@code coords} (reached through the ENVIRO_DAMAGE event).
+     * Every chop that lands gives its yield. Safe to call from parallel tick groups: damage is
+     * synchronized on the object, so exactly one chopper fells it and swaps in the regrowth stage.
      */
     public void damageEnviro(EnviroDamageEvent hit) {
         Tile tile = getTileFromCoords(hit.coords());
@@ -127,12 +137,15 @@ public class GameMap {
             result.gone = true; // felled (or replaced) since the colonist last saw it
             return;
         }
-        if (!tree.damage(hit.damage())) {
-            result.gone = tree.isDepleted();
+        EnviroObject.HitOutcome outcome = tree.damage(hit.damage());
+        if (outcome == EnviroObject.HitOutcome.MISSED) {
+            result.gone = true;
             return;
         }
-        result.felled = true;
         result.yield = tree.getYield();
+        if (outcome == EnviroObject.HitOutcome.HIT) return;
+
+        result.felled = true;
         GrowingTree sapling = tree.createSapling();
         sapling.setOnGrown(() -> replaceEnviro(tile, sapling, sapling.grow()));
         replaceEnviro(tile, tree, sapling);

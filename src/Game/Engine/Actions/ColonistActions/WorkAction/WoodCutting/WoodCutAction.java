@@ -1,5 +1,6 @@
 package Game.Engine.Actions.ColonistActions.WorkAction.WoodCutting;
 
+import Game.Engine.Actions.ColonistActions.GenericMacroActions.DropOffAction;
 import Game.Engine.Actions.ColonistActions.GenericMacroActions.EnviroSearchAction;
 import Game.Engine.Actions.ColonistActions.GenericMacroActions.StoreAction;
 import Game.Engine.Actions.ColonistActions.GenericMicroActions.DepositDeliveryAction;
@@ -27,9 +28,10 @@ import Game.Engine.Time.GameTime;
  * Woodcutter's work:
  * 1. report to the lumber mill;
  * 2. go to the nearest remembered tree, or leave the mill and run an EnviroSearchAction for TREE;
- * 3. cut it (ChopAction) until it falls and its wood is in hand;
- * 4. carry the wood back and deposit it in the mill;
- * 5. only when the mill is nearly full, take wood to storage (StoreAction).
+ * 3. chop it (ChopAction): every chop puts a piece of wood in hand; a tree can take days;
+ * 4. once carrying more than LOAD_SIZE pieces, take them to the mill, then go back to the tree;
+ * 5. only when the mill is nearly full, take wood to storage (StoreAction);
+ * 6. at the end of the shift, whatever is carried goes to storage, however full the mill is.
  */
 public class WoodCutAction extends WorkAction {
 
@@ -41,7 +43,10 @@ public class WoodCutAction extends WorkAction {
     /** With nothing to do (no trees found), check back this often. */
     private static final int IDLE_CHECK_TICKS = 240;
 
-    /** Wood in hand, from felling until it's deposited at the mill. */
+    /** Chopping stops and the wood goes to the mill once she's carrying more than this many pieces. */
+    private static final int LOAD_SIZE = 25;
+
+    /** Wood in hand: every chop adds to it, emptied at the mill. */
     private final Delivery wood = new Delivery();
 
     private boolean reported = false;
@@ -49,6 +54,8 @@ public class WoodCutAction extends WorkAction {
     private EnviroSearchAction search = null;
     private StoreAction lastStore = null;
     private int storeRetryTick = Integer.MIN_VALUE;
+    private DropOffAction lastDropOff = null;
+    private int dropOffRetryTick = Integer.MIN_VALUE;
 
     public WoodCutAction(ActionManager colonist) {
         super("Cutting wood", colonist);
@@ -73,25 +80,35 @@ public class WoodCutAction extends WorkAction {
         if (getMicroQueue().isQueued(StoreAction.class)
                 || getMicroQueue().isQueued(ChopAction.class)
                 || getMicroQueue().isQueued(DepositDeliveryAction.class)
-                || getMicroQueue().isQueued(MoveAction.class)) {
+                || getMicroQueue().isQueued(MoveAction.class)
+                || getMicroQueue().isQueued(DropOffAction.class)) {
             return;
+        }
+        if (lastDropOff != null) {
+            if (lastDropOff.hasLeftovers()) dropOffRetryTick = now() + STORAGE_FULL_RETRY_TICKS;
+            lastDropOff = null;
         }
 
         Tile here = colonistam.getCurrentTile();
         Coords millCoords = mill.getRealCoords();
         boolean atMill = here.same(millCoords);
 
-        // 4. Wood in hand: take it to the mill
-        if (!wood.isEmpty()) {
-            setName("Carrying wood to the mill");
-            if (!atMill) {
-                moveTo(millCoords, false);
-            } else if (canAcceptAny(mill.getInv())) {
-                queueAction(new QueuedAction(new DepositDeliveryAction(colonistam, wood, mill.getInv()), 30, true, false));
-            } else {
-                // Mill is full: clear some of it to storage, then deposit
-                queueStore(mill);
+        // 6. Shift over with wood in hand: it goes to storage, however full the mill is
+        int carried = wood.count();
+        if (carried > 0 && !colonistam.status().getshouldWork()) {
+            if (now() >= dropOffRetryTick) {
+                setName("Dropping off at storage");
+                lastDropOff = new DropOffAction(colonistam, wood, mill);
+                queueAction(new QueuedAction(lastDropOff, 100, true, true));
             }
+            return;
+        }
+        if (!colonistam.status().getshouldWork()) return; // nothing in hand: the shift can end
+
+        // 4. Carrying more than a load: take it to the mill.
+        // After depositing, the next pass sends her back to the tree.
+        if (carried > LOAD_SIZE) {
+            deliverWood(mill, atMill);
             return;
         }
 
@@ -119,6 +136,11 @@ public class WoodCutAction extends WorkAction {
         if (target == null) {
             target = memoryMap.nearestEnviro(EnviroType.TREE, millCoords, TREE_RADIUS);
         }
+        if (target == null && carried > 0) {
+            // No tree to go on with: drop off the part load before searching
+            deliverWood(mill, atMill);
+            return;
+        }
         if (target == null) {
             // Nothing remembered nearby: go looking, unless a recent search came up empty
             if (!colonistam.getMemory().isEnviroOnCooldown(EnviroType.TREE, now())
@@ -138,7 +160,19 @@ public class WoodCutAction extends WorkAction {
 
         // 3. Cut it
         setName("Cutting wood");
-        queueAction(new QueuedAction(new ChopAction(colonistam, target, wood), 50, true, false));
+        queueAction(new QueuedAction(new ChopAction(colonistam, target, wood, LOAD_SIZE), 50, true, false));
+    }
+
+    private void deliverWood(Building mill, boolean atMill) {
+        setName("Carrying wood to the mill");
+        if (!atMill) {
+            moveTo(mill.getRealCoords(), false);
+        } else if (canAcceptAny(mill.getInv())) {
+            queueAction(new QueuedAction(new DepositDeliveryAction(colonistam, wood, mill.getInv()), 30, true, false));
+        } else {
+            // Mill is full: clear some of it to storage, then deposit
+            queueStore(mill);
+        }
     }
 
     private void moveTo(Coords dest, boolean adjacent) {
@@ -191,6 +225,7 @@ public class WoodCutAction extends WorkAction {
     public boolean canStopNow() {
         return wood.isEmpty()
                 && !getMicroQueue().isQueued(StoreAction.class)
+                && !getMicroQueue().isQueued(DropOffAction.class)
                 && !getMicroQueue().isQueued(DepositDeliveryAction.class);
     }
 

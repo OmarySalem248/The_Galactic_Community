@@ -41,6 +41,13 @@ public class Delivery {
                 );
     }
 
+    /** Total number of items being carried. */
+    public int count() {
+        int n = 0;
+        for (ItemStack s : items) n += s.getQuantity();
+        return n;
+    }
+
     public boolean isEmpty() {
         for(ItemStack stack: items){
             if(!stack.isEmpty()){

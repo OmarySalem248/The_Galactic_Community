@@ -73,8 +73,10 @@ public class Colony {
         // Woodcutter, for the lumber mill
         colonists.add(new Colonist(this,"Britta",ProfessionRegistry.get("WoodCutter"),28,1000,1,'F',persfact.comedian()));
 
-        /*
+        // Miner, for the mine
         colonists.add(new Colonist(this,"Shirley",ProfessionRegistry.get("Miner"),43,1000,1,'F',persfact.caring()));
+
+        /*
         colonists.add(new Colonist(this,"Pierce",ProfessionRegistry.get("Unemployed"),75,1000,1,'M',persfact.turd()));
 
          */

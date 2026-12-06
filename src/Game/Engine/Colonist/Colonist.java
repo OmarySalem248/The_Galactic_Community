@@ -365,6 +365,14 @@ public class Colonist {
     }
 
 
+    /**
+     * How many items a miner takes off a mine tile with each MineAction.
+     * Basic miners take 1; skills and tools will raise this later.
+     */
+    public int getMiningAbility() {
+        return 1;
+    }
+
     public int getProductivity() {
         return baseProductivity + energy/200;
     }

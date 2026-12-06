@@ -150,6 +150,12 @@ public class ColonistMemory {
         return rec != null && rec.isOnCooldown(currentTick);
     }
 
+// ---- The mine (cave tiles mined out or seen, previous mining path) ----
+
+    private final MineMemory mineMemory = new MineMemory();
+
+    public MineMemory getMineMemory() { return mineMemory; }
+
     /** Returns all tiles the colonist has seen — useful for biased wandering. */
 
     public boolean hasSeen(Tile tile) {

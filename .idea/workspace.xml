@@ -4,20 +4,20 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="90175cbe-6fbe-4284-bee5-58485ce2f09c" name="Changes" comment="Fixed building features using guidlines from earlier and added new categorisation to buildings that help make interface for eng hub better">
-      <change beforePath="$PROJECT_DIR$/src/Game/Engine/Actions/ColonistActions/GenericMicroActions/MoveAction.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Actions/ColonistActions/GenericMicroActions/MoveAction.java" afterDir="false" />
+    <list default="true" id="90175cbe-6fbe-4284-bee5-58485ce2f09c" name="Changes" comment="set up basics of wood cutting&#10; system">
+      <change afterPath="$PROJECT_DIR$/src/Game/Engine/Actions/ColonistActions/WorkAction/Workdocs/LUMBER_SYSTEM.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Game/Engine/Actions/ColonistActions/WorkAction/Workdocs/MINING_SYSTEM.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Game/Engine/Actions/ColonistActions/WorkAction/MineAction.java" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/src/Game/Engine/Actions/ColonistActions/WorkAction/WoodCutting/WoodCutAction.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Actions/ColonistActions/WorkAction/WoodCutting/WoodCutAction.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Game/Engine/Colonist/Career/Profession/Miner.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Colonist/Career/Profession/Miner.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Game/Engine/Colonist/Colonist.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Colonist/Colonist.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/Game/Engine/Colonist/Memory/ColonistMemory.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Colonist/Memory/ColonistMemory.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/Game/Engine/Colony.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Colony.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/Game/Engine/Event/EventManager.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Event/EventManager.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/Game/Engine/Event/GameEventType.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Event/GameEventType.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Game/Engine/Inventory/Delivery.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Inventory/Delivery.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/Game/Engine/Map/GameMap.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Map/GameMap.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Game/Engine/Map/MemoryMap.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Map/MemoryMap.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Game/Engine/Map/Tiles/MemoryTile.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Map/Tiles/MemoryTile.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Game/Engine/Map/Tiles/Tile.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Map/Tiles/Tile.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Game/Engine/Time/TickScheduler.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Engine/Time/TickScheduler.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Game/Windows/MapPanel.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Windows/MapPanel.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Game/Windows/TileWindow.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Game/Windows/TileWindow.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -113,11 +113,11 @@
       <recent name="C:\Users\omary\Documents\The Galactic Community\src" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\omary\IdeaProjects\The_Galactic_Community\src\Game\Engine\Actions\ColonistActions\WorkAction\Workdocs" />
       <recent name="C:\Users\omary\Documents\The Galactic Community\src\Game\Engine\Colonist\Search" />
       <recent name="C:\Users\omary\Documents\The Galactic Community\src\Game\Windows" />
       <recent name="C:\Users\omary\Documents\The Galactic Community\src\Game\Engine\Actions\ColonistActions" />
       <recent name="C:\Users\omary\Documents\The Galactic Community\Resources\Graphics" />
-      <recent name="C:\Users\omary\Documents\The Galactic Community" />
     </key>
     <key name="MoveClassesOrPackagesDialog.RECENTS_KEY">
       <recent name="main" />
@@ -454,7 +454,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="Created a map that physically displays buildings, added new building type, houses for colonists to live in, going to work further on visual aspects and making expereince more accessable and gamelike before adding new features" />
     <MESSAGE value="Made it so that buildings can be build from a menu that appears when clicking tiles, working on colonist avatars that move and interact with map" />
     <MESSAGE value="Made it so that colonists that can move that are displayed, now have to implement old features into this new game form" />
     <MESSAGE value="Made it so that colonists can walk to and back from work , started working on event system so that resources can be collected while they work." />
@@ -479,7 +478,8 @@
     <MESSAGE value="added other colonist" />
     <MESSAGE value="will fix up building feature using new action systeam" />
     <MESSAGE value="Fixed building features using guidlines from earlier and added new categorisation to buildings that help make interface for eng hub better" />
-    <option name="LAST_COMMIT_MESSAGE" value="Fixed building features using guidlines from earlier and added new categorisation to buildings that help make interface for eng hub better" />
+    <MESSAGE value="set up basics of wood cutting&#10; system" />
+    <option name="LAST_COMMIT_MESSAGE" value="set up basics of wood cutting&#10; system" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>

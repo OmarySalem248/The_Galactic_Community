@@ -15,6 +15,9 @@ public enum GameEventType {
 
     BUILDING_COMPLETE,
 
-    ENVIRO_DAMAGE
+    ENVIRO_DAMAGE,
+
+    MINE_DAMAGE,
+    MINE_OBSERVE
 
 }

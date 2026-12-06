@@ -155,8 +155,7 @@ public class TileWindow {
         JPanel btnPanel = new JPanel(new GridLayout(0, 1, 4, 4));
         btnPanel.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
         for (Building prototype : buildings) {
-            JButton btn = new JButton(prototype.getType()
-                    + "  (Resources: " + prototype.getNeededResourcesWeight() + ")");
+            JButton btn = new JButton(prototype.getType() + "  (" + costText(prototype) + ")");
             btn.setFont(new Font("Monospaced", Font.PLAIN, 11));
             btn.addActionListener(e -> createProject(prototype, game, tile, frame, parentWindow));
             btnPanel.add(btn);
@@ -167,6 +166,17 @@ public class TileWindow {
         backBtn.addActionListener(e -> back.run());
         panel.add(backBtn, BorderLayout.SOUTH);
         return panel;
+    }
+
+    /** What a building costs, item by item, e.g. "Wood x3, Stone x3". */
+    private static String costText(Building prototype) {
+        StringBuilder sb = new StringBuilder();
+        for (var stack : prototype.getNeededResources().getStacks()) {
+            if (stack.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(", ");
+            sb.append(stack.getItem().getName()).append(" x").append(stack.getQuantity());
+        }
+        return sb.length() > 0 ? sb.toString() : "Free";
     }
 
     private void createProject(Building prototype, Game game, Tile tile, JFrame frame, GameWindow parentWindow) {

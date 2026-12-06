@@ -51,7 +51,14 @@ public class EventManager {
                 game.getClock().schedule(hit.result().sapling, hit.result().sapling.getGrowthTicks());
             }
         });
-
-
+        eventBus.subscribe(GameEventType.MINE_DAMAGE, event -> {
+            MineDamageEvent hit = (MineDamageEvent) event.data();
+            if (game.getMap().getMineMap() != null) game.getMap().getMineMap().damage(hit);
+            else hit.result().gone = true;
+        });
+        eventBus.subscribe(GameEventType.MINE_OBSERVE, event -> {
+            MineObserveEvent look = (MineObserveEvent) event.data();
+            if (game.getMap().getMineMap() != null) game.getMap().getMineMap().observe(look.at(), look.memory());
+        });
     }
 }
