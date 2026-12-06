@@ -25,12 +25,18 @@ public class CollectDeliveryAction extends MicroAction {
     private Search search;
     private Delivery delivery;
     private ItemType type;
+    private int maxQuantity = Integer.MAX_VALUE; // cap on how many this single collect may take
 
     public CollectDeliveryAction(ActionManager am, Delivery delivery, Inventory target, Search search) {
         super("CollectDelivery", am);
         this.target = target;
         this.delivery = delivery;
         this.search = search;
+    }
+    /** Collect at most {@code maxQuantity} items matching the search (one handful at most). */
+    public CollectDeliveryAction(ActionManager am, Delivery delivery, Inventory target, Search search, int maxQuantity) {
+        this(am, delivery, target, search);
+        this.maxQuantity = maxQuantity;
     }
     public CollectDeliveryAction(ActionManager am, Delivery delivery, Inventory target, ItemType type) {
         super("CollectDelivery", am);
@@ -48,8 +54,6 @@ public class CollectDeliveryAction extends MicroAction {
         if(search != null) {
             if (search.invMatches(target)) {
                 stack = search.bestMatch(target);
-
-
             }
         }else{
             for(ItemStack loopstack: target.getStacks()){
@@ -61,7 +65,7 @@ public class CollectDeliveryAction extends MicroAction {
         }
         if(stack != null && !stack.isEmpty()) {
             Item item = stack.getItem();
-            int quant = (int) min(floor(colonistam.getHandfull() / item.getWeight()), stack.getQuantity());
+            int quant = (int) min(min(floor(colonistam.getHandfull() / item.getWeight()), stack.getQuantity()), maxQuantity);
             // Go through the inventory so its weight is reduced too
             int taken = target.take(stack, quant);
             if (taken > 0) delivery.addItems(item, taken);

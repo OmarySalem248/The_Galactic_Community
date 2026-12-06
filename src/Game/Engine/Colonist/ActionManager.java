@@ -91,6 +91,12 @@ public class ActionManager {
         this.mentaltime = time;
         memory.updateTime(mentaltime);
 
+        // Work reminder due (e.g. plants need tending again) — back to work, even if asleep:
+        // SleepAction wakes a colonist with work to do once they're rested enough.
+        if (workDone && memory.anyWorkToDo() != null) {
+            workDone = false;
+        }
+
         if (!status().getIsAsleep()) {
             evaluatePriorities(time);
 
@@ -118,7 +124,10 @@ public class ActionManager {
 
 
         // 1. Sleep
-        if (status().getatHome() && colonist.getEnergy() < 1000
+        // Don't lie down if SleepAction would wake us straight away (rested enough + work to do),
+        // otherwise a colonist at home sleeps/wakes every tick and never leaves for work.
+        boolean restedForWork = colonist.getEnergy() >= 900 && status().getshouldWork() && !workDone;
+        if (status().getatHome() && colonist.getEnergy() < 1000 && !restedForWork
                 && !queue.isQueued(SleepAction.class)) {
             Tile homeTile = getFirstTile(colonist.getDwelling());
             queue.add(new QueuedAction(
@@ -133,8 +142,11 @@ public class ActionManager {
             WorkAction currentWork = queue.getWork();
             if (currentWork != null && currentWork.hasNothingLeftToDo()) {
                 currentWork.setReminder(colonist.getAssignedBuilding());
-                Tile homeTile = getFirstTile(colonist.getDwelling());
                 workDone = true;
+                Tile homeTile = getFirstTile(colonist.getDwelling());
+                if (homeTile != null && !queue.isQueued(MoveAction.class)) {
+                    queue.add(new QueuedAction(new MoveAction(this, homeTile.getCoords()), PRIORITY_MOVE, false, true));
+                }
             }
         }
 

@@ -59,13 +59,17 @@ public class FarmAction extends WorkAction {
             queueStore(farm, t, 200);
         }
 
-        // No seeds anywhere and no active incubators — go search for seeds
+        // No seeds anywhere, nothing growing, and somewhere to plant — go search for seeds
         boolean noSeeds = !colonist.getInventory().hasType(ItemType.SEED)
                 && !farm.getInv().hasType(ItemType.SEED)
-                && myIncubators(farm).isEmpty();
+                && myIncubators(farm).isEmpty()
+                && job.anyFreeIncs();
         if (noSeeds) {
+            int now = colonistam.getTime() != null ? colonistam.getTime().tick() : 0;
+            // A failed search sets a cooldown — respect it rather than re-searching every tick
             if (getMicroQueue().isEmpty() && !colonistam.getSearching()
-                    && !getMicroQueue().isQueued(SearchAction.class)) {
+                    && !getMicroQueue().isQueued(SearchAction.class)
+                    && !colonistam.getMemory().isTypeOnCooldown(ItemType.SEED, now)) {
                 colonist.setStatus("Out of seeds, searching for storage...");
                 Search seedSearch = new TypeSearch(10, farm.getRealCoords(), farm.getRealCoords(), ItemType.SEED);
                 getMicroQueue().add(new QueuedAction(new SearchAction(colonistam, seedSearch), 100, true, true));
@@ -88,6 +92,7 @@ public class FarmAction extends WorkAction {
         // Tend + harvest own incubators
         if (job.anyIncs()) {
             for (PlantIncubater inc : job.getIncs()) {
+                inc.syncDay(colonistam.getTime());
                 if (!inc.isTendSched() && !inc.isEmpty() && inc.needsTending()) {
                     inc.setTendSched(true);
                     queueAction(new QueuedAction(new TendAction(colonistam, inc), 100, true, true));
@@ -121,21 +126,21 @@ public class FarmAction extends WorkAction {
         queueAction(new QueuedAction(lastStore, priority, true, true));
     }
 
+    /** With nothing planted, check back this often in case seeds or incubators show up. */
+    private static final int IDLE_CHECK_TICKS = 240;
+
     @Override
     public void setReminder(Building building) {
         Farm farm = (Farm) building;
         GameTime present = colonistam.getTime();
-        GameTime todoTime = null;
         List<PlantIncubater> myIncs = myIncubators(farm);
-        if (!myIncs.isEmpty()) {
-            for (PlantIncubater inc : myIncs) {
-                GameTime newtime = colonistam.getMemory().setTime(present, inc.getTimeTill());
-                if (todoTime == null || !todoTime.lessThan(newtime)) {
-                    todoTime = newtime;
-                }
-            }
-            colonistam.getMemory().addToDo(new ToDo(farm.getCoords().get(0), todoTime, TodoType.WORK));
+        int soonest = myIncs.isEmpty() ? IDLE_CHECK_TICKS : Integer.MAX_VALUE;
+        for (PlantIncubater inc : myIncs) {
+            soonest = Math.min(soonest, inc.getTimeTill(present));
         }
+        GameTime todoTime = colonistam.getMemory().setTime(present, Math.max(1, soonest));
+        colonistam.getMemory().addToDo(new ToDo(farm.getCoords().get(0), todoTime, TodoType.WORK));
+        setComplete(true); // leave the farm; ActionManager queues a fresh FarmAction when the reminder is due
     }
 
     private List<PlantIncubater> myIncubators(Farm farm) {
@@ -156,16 +161,21 @@ public class FarmAction extends WorkAction {
     public boolean hasNothingLeftToDo() {
         if (!(colonistam.getCurrentTile().getBuilding() instanceof Farm farm)) return false;
 
-        boolean hasSeedsSomewhere = (colonist.getInventory().hasType(ItemType.SEED)
-                || farm.getInv().hasType(ItemType.SEED)) && !farm.getFreeInc().isEmpty();
+        int now = colonistam.getTime() != null ? colonistam.getTime().tick() : 0;
+        for (PlantIncubater inc : job.getIncs()) inc.syncDay(colonistam.getTime());
+        boolean seedsHere = colonist.getInventory().hasType(ItemType.SEED) || farm.getInv().hasType(ItemType.SEED);
+        // Only the farmer's OWN empty incubators count — not every free slot on the farm
+        boolean canPlant = job.anyFreeIncs() && seedsHere;
+        boolean shouldSearch = job.anyFreeIncs() && !seedsHere && myIncubators(farm).isEmpty()
+                && !colonistam.getMemory().isTypeOnCooldown(ItemType.SEED, now);
+        // Daily tend cap: once today's tends are used up, nothing is due until midnight
         boolean myIncNeedTend = myIncubators(farm).stream().anyMatch(PlantIncubater::needsTendingToday);
         boolean myIncMature = myIncubators(farm).stream().anyMatch(PlantIncubater::canHarvest);
-        boolean hasGoodsToMove = farm.getInv().hasAvailableType(ItemType.FOOD)
-                || colonist.getInventory().hasType(ItemType.FOOD)
+        // Food waiting while storage is known to be full doesn't keep the farmer here
+        boolean hasGoodsToMove = (farm.getInv().hasAvailableType(ItemType.FOOD) && now >= storeRetryTick)
                 || colonist.getInventory().hasDeliveries();
-        boolean farmFull = isFarmNearFull(farm) && myIncMature;
 
-        return !hasSeedsSomewhere && !myIncNeedTend && !myIncMature && !hasGoodsToMove
-                && !colonistam.getSearching() && !farmFull && getMicroQueue().isEmpty();
+        return !canPlant && !shouldSearch && !myIncNeedTend && !myIncMature && !hasGoodsToMove
+                && !colonistam.getSearching() && getMicroQueue().isEmpty();
     }
 }

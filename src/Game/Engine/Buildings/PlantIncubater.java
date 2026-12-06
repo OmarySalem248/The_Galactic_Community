@@ -25,6 +25,8 @@ public class PlantIncubater implements Tickable {
 
     private long ticksSinceLastTend = 0;
     private long ticksSinceDayStart = 0;
+    private long ticksNeglected = 0;   // time spent needing a tend that it didn't get
+    private int lastResetDay = -1;     // calendar day the daily tend allowance was last refilled
     private int tendsDue = 0;
     private boolean tendSched = false;
     private  boolean harvSched = false;
@@ -40,7 +42,9 @@ public class PlantIncubater implements Tickable {
         this.plant.beginGrowth();
         this.ticksSinceLastTend = 0;
         this.ticksSinceDayStart = 0;
+        this.ticksNeglected = 0;
         this.tendsDue = plant.getDailyMain();
+        this.lastResetDay = -1; // first tick records the day without granting extra tends
         this.dead = false;
         // If the previous plant's tick chain is still alive (harvested + replanted within
         // one tick interval), reuse it. Scheduling again would make this incubator tick
@@ -63,13 +67,11 @@ public class PlantIncubater implements Tickable {
 
         plant.tick();
 
-        // Reset daily tends at midnight — consistent for all plants regardless of planting time
-        if (ticksSinceLastTend >= plant.getDelay2()) {
-            tendsDue = plant.getDailyMain();
-        }
+        syncDay(time);
 
-        long overdueBy = ticksSinceLastTend - plant.getDelay();
-        if (overdueBy >= DEATH_GRACE_TICKS && !plant.isMatured()) {
+        // Only neglect counts toward death — not the hours where no tend was due
+        if (needsTending()) ticksNeglected += TEND_INTERVAL_TICKS;
+        if (ticksNeglected >= DEATH_GRACE_TICKS && !plant.isMatured()) {
             kill();
             scheduled = false;
             return -1;
@@ -78,12 +80,29 @@ public class PlantIncubater implements Tickable {
         return TEND_INTERVAL_TICKS;
     }
 
+    /**
+     * Refill the daily tend allowance when the calendar day has changed. Once today's tends
+     * are used up the plant needs nothing until midnight, so the farmer can go home.
+     * Called from tick() and by the farmer before checking, so a farmer arriving just after
+     * midnight doesn't miss the refill while waiting for this incubator's next tick.
+     */
+    public void syncDay(GameTime time) {
+        if (plant == null || time == null) return;
+        if (lastResetDay == -1) {
+            lastResetDay = time.day();
+        } else if (time.day() != lastResetDay) {
+            lastResetDay = time.day();
+            tendsDue = plant.getDailyMain();
+        }
+    }
+
     public boolean tendto() {
         if (dead || plant == null) return false;
         if (!needsTending()) return false;
         tendsDue--;
         tendSched = false;
         ticksSinceLastTend = 0;
+        ticksNeglected = 0;
         return true;
     }
 
@@ -155,17 +174,21 @@ public class PlantIncubater implements Tickable {
         return tendsDue >0;
     }
 
-    public int getTimeTill() {
-        int timeleft = (plant.getMATURE_AT() - plant.getProgress())*60;
-        if( (timeleft<= plant.getDelay())|| (timeleft <= plant.getDelay2())){
-            return timeleft;
+    /**
+     * Minutes from {@code now} until this incubator next needs the farmer:
+     * harvest, the next tend today, or (if today's tends are done) midnight.
+     */
+    public int getTimeTill(GameTime now) {
+        if (plant == null) return 0;
+        if (plant.isMatured()) return 0;
+        int untilMature = (plant.getMATURE_AT() - plant.getProgress()) * (int) TEND_INTERVAL_TICKS;
+        int untilNext;
+        if (tendsDue > 0) {
+            untilNext = (int) Math.max(0, plant.getDelay() - ticksSinceLastTend);
+        } else {
+            untilNext = (int) (DAY_TICKS - (now.hour() * 60L + now.minute()));
         }
-        if(tendsDue> 0){
-            return plant.getDelay() - Math.toIntExact(ticksSinceLastTend);
-        }
-        else{
-            return plant.getDelay2() - Math.toIntExact(ticksSinceLastTend);
-        }
+        return Math.max(0, Math.min(untilMature, untilNext));
     }
 
     public boolean isHarvSched() {
