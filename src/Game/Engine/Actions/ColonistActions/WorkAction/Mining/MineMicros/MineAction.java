@@ -1,0 +1,59 @@
+package Game.Engine.Actions.ColonistActions.WorkAction.Mining.MineMicros;
+
+import Game.Engine.Actions.ColonistActions.GenericMicroActions.MicroAction;
+import Game.Engine.Colonist.ActionManager;
+import Game.Engine.Colonist.Memory.MineMemory;
+import Game.Engine.Event.GameEvent;
+import Game.Engine.Event.GameEventType;
+import Game.Engine.Event.MineDamageEvent;
+import Game.Engine.Inventory.Delivery;
+import Game.Engine.Inventory.Items.ItemStack;
+import Game.Engine.Mine.MineCoords;
+import Game.Engine.Mine.MineTile;
+
+/**
+ * One hit on a mine tile (one tick). Every hit takes as many of the tile's items as the miner's
+ * mining ability (basic miners: 1) into {@code goods}, the miner's delivery (carried in their
+ * inventory), so every miner working a tile collects as they go, not just the one who breaks it.
+ * The hit that breaks the tile also takes whatever is left on it.
+ * The miner macro queues one of these each tick while mining.
+ * Hits go through the event bus (the miner never touches the MineMap).
+ */
+public class MineAction extends MicroAction {
+
+    private final MineCoords target;
+    private final Delivery goods;
+    private final MineMemory mine;
+    private boolean broken = false;
+
+    public MineAction(ActionManager colonist, MineCoords target, Delivery goods) {
+        super("Mining", colonist);
+        this.target = target;
+        this.goods = goods;
+        this.mine = colonist.getMemory().getMineMemory();
+    }
+
+    public boolean wasBroken() { return broken; }
+
+    @Override
+    public boolean execute() {
+        MineCoords pos = mine.getPosition();
+        if (pos == null || !pos.isNextTo(target)) return true; // must stand next to it
+        if (!colonistam.status().getshouldWork()) return true;  // shift over
+
+        MineDamageEvent hit = new MineDamageEvent(target, MineTile.BASIC_MINER_DAMAGE, colonist.getMiningAbility());
+        colonistam.getEventBus().fire(new GameEvent<>(GameEventType.MINE_DAMAGE, hit));
+        colonist.modEnergy(-1);
+
+        if (hit.result().gone) {
+            mine.noteCave(target); // someone else mined it out: now seen
+            return true;
+        }
+        for (ItemStack s : hit.result().drops) goods.addItems(s.getItem(), s.getQuantity());
+        if (hit.result().broken) {
+            mine.recordMined(target, pos);
+            broken = true;
+        }
+        return true;
+    }
+}
