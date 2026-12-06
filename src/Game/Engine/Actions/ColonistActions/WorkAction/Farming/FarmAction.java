@@ -124,7 +124,7 @@ public class FarmAction extends WorkAction {
             lastStore = null;
         }
         if (now < storeRetryTick) return;
-        lastStore = new StoreAction(colonistam, farm.getPreferredStorage(), farm.getInv(), type);
+        lastStore = new StoreAction(colonistam, farm.getPreferredStorage(), farm, type);
         queueAction(new QueuedAction(lastStore, priority, true, true));
     }
 
