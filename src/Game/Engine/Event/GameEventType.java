@@ -11,6 +11,8 @@ public enum GameEventType {
     COLONIST_CASTRAY,
     COLONIST_OBSERVE,
 
-    TILE_NEIGHBOURS
+    TILE_NEIGHBOURS,
+
+    BUILDING_COMPLETE
 
 }

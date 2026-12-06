@@ -24,7 +24,6 @@ import Game.Engine.Map.Tiles.MemoryTile;
 import Game.Engine.Map.Tiles.Tile;
 import Game.Engine.Colonist.Memory.FOVCalculator;
 
-import javax.print.attribute.standard.Destination;
 import java.util.*;
 
 import static Game.Engine.Actions.ColonistActions.GenericMacroActions.SearchStage.DELIVERING;
@@ -44,12 +43,23 @@ public class SearchAction extends MacroAction {
     private BuildingSnapshot target;
     private static final int MAX_TILES = 20 * 20 * 4;
 
+    /** If true, stop once the goods are collected and leave delivering them to the caller. */
+    private final boolean collectOnly;
+
     public SearchAction(ActionManager colonist, Search search) {
+        this(colonist, search, false);
+    }
+
+    public SearchAction(ActionManager colonist, Search search, boolean collectOnly) {
         super("Search", colonist);
         this.search = search;
+        this.collectOnly = collectOnly;
         this.delivery = new Delivery();
         carries(delivery);
     }
+
+    /** The goods this search collected. */
+    public Delivery getDelivery() { return delivery; }
 
     public Tile getFoundTile() { return foundTile; }
     public boolean wasSuccessful() { return foundTile != null; }
@@ -109,7 +119,8 @@ public class SearchAction extends MacroAction {
                                 } else if (collectedSoFar() > 0) {
                                     // Got everything asked for, or all this storage had
                                     recordSuccess();
-                                    setStage(DELIVERING);
+                                    if (collectOnly) setComplete(true);
+                                    else setStage(DELIVERING);
                                 } else {
                                     // Storage doesn't have it — give up instead of waiting here
                                     recordFailure();
@@ -129,18 +140,15 @@ public class SearchAction extends MacroAction {
                 break;
             case DELIVERING:
                 if(delivery.isEmpty()){
-                    System.out.println("done!");
                     setComplete(true);
                     return;
                 }
                 if (!colonistam.getCurrentTile().getCoords().equals(search.getDest()) ) {
-                    System.out.println("goin");
                     if(!getMicroQueue().isQueued(MoveAction.class)) {
                         queueAction(new QueuedAction(new MoveAction(colonistam, search.getDest()), 30, false, true));
                     }
                 }else{
                     Building build = colonistam.getCurrentTile().getBuilding();
-                    System.out.println(build);
                     if(build != null && !getMicroQueue().isQueued(DepositDeliveryAction.class)) {
                         queueAction(new QueuedAction(new DepositDeliveryAction(colonistam, delivery, build.getInv()),30,true,false));
                     }

@@ -10,6 +10,7 @@ import Game.Engine.Inventory.ColonyInvMap;
 import Game.Engine.Inventory.Inventory;
 import Game.Engine.Inventory.Resources;
 import Game.Engine.Map.GameMap;
+import Game.Engine.Map.Tiles.Tile;
 import Game.Engine.Relationships.Relationship;
 import Game.Engine.Colonist.Career.Profession.ProfessionRegistry;
 
@@ -65,10 +66,12 @@ public class Colony {
         Colonist Troy =  new Colonist(this,"Troy",ProfessionRegistry.get("Farmer"), 19,1000,1,'M',persfact.funGuy());
         colonists.add(Troy);
 
-        /*
-        colonists.add(new Colonist(this,"Britta",ProfessionRegistry.get("WoodCutter"),28,1000,1,'F',persfact.comedian()));
+        // Builders, for the engineering hub's projects
         colonists.add(new Colonist(this,"Abed",ProfessionRegistry.get("Builder"),20,1000,1,'M',persfact.awkwardDude()));
         colonists.add(new Colonist(this,"Annie",ProfessionRegistry.get("Builder"),19,1000,1,'F',persfact.perfectionist()));
+
+        /*
+        colonists.add(new Colonist(this,"Britta",ProfessionRegistry.get("WoodCutter"),28,1000,1,'F',persfact.comedian()));
         colonists.add(new Colonist(this,"Shirley",ProfessionRegistry.get("Miner"),43,1000,1,'F',persfact.caring()));
         colonists.add(new Colonist(this,"Pierce",ProfessionRegistry.get("Unemployed"),75,1000,1,'M',persfact.turd()));
 
@@ -236,11 +239,25 @@ public class Colony {
     }
 
     public boolean addProject(BuildingProject project, EngineeringHub activeHub) {
+        Tile target = project.getTargetTile();
+        if (target.hasBuilding() || target.getBuildProject() != null) return false;
         if (invMap.canAfford(project.getReqRes())){
             activeHub.addProject(project);
+            target.setBuildProject(project);
             return true;
 
         }
         return false;
+    }
+
+    /** Put a finished project's building on the map and into the colony. */
+    public synchronized void completeProject(BuildingProject project, GameMap map) {
+        Tile target = project.getTargetTile();
+        if (target.hasBuilding()) return; // already placed
+        Building building = project.getResultingBuilding();
+        map.placeBuilding(building, target.col, target.row);
+        addBuilding(building);
+        target.setBuildProject(null);
+        project.getPartition().getStacks().clear(); // materials are used up
     }
 }

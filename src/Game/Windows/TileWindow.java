@@ -14,6 +14,7 @@ import java.awt.*;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.util.List;
 
 public class TileWindow {
 
@@ -103,51 +104,28 @@ public class TileWindow {
         hubLabel.setFont(new Font("Monospaced", Font.ITALIC, 11));
         panel.add(hubLabel, BorderLayout.NORTH);
 
-        JPanel btnPanel = new JPanel(new GridLayout(0, 1, 4, 4));
-        btnPanel.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+        // One card for the category menu, plus one card per category
+        CardLayout cards = new CardLayout();
+        JPanel cardPanel = new JPanel(cards);
+        final String MENU = "menu";
 
-        // Add a button for each buildable building type
-        for (Building prototype : getBuildableBuildings()) {
-            float totalCost = prototype.getNeededResourcesWeight();
-            String label = prototype.getType()
-                    + "  (Resources: " + totalCost + ")";
-            JButton btn = new JButton(label);
-            btn.setFont(new Font("Monospaced", Font.PLAIN, 11));
+        JPanel menu = new JPanel(new GridLayout(0, 1, 4, 4));
+        menu.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+        cardPanel.add(menu, MENU);
+        for (BuildCategory category : BuildCategory.values()) {
+            List<Building> buildings = BuildableBuilding.inCategory(category);
 
-            btn.addActionListener(e -> {
-                // Always create the project — let the hub/colony handle affordability messaging
-                BuildingProject project = new BuildingProject(prototype.getType(), prototype, tile);
+            JButton catBtn = new JButton(category.getLabel() + "  (" + buildings.size() + ")");
+            catBtn.setFont(new Font("Monospaced", Font.BOLD, 12));
+            catBtn.setEnabled(!buildings.isEmpty());
+            catBtn.addActionListener(e -> cards.show(cardPanel, category.name()));
+            menu.add(catBtn);
 
-                /*
-                make add project a function of the colony with project and the enghub as a parameter
-                 */
-                if(game.getColony().addProject(project,game.getBuildMode().getActiveHub())) {
-
-                    JOptionPane.showMessageDialog(frame,
-                            prototype.getType() + " project created and assigned to "
-                                    + game.getBuildMode().getActiveHub().getName() + ".\n"
-                                    + "Builders will begin collecting resources.",
-                            "Project Created",
-                            JOptionPane.INFORMATION_MESSAGE);
-                    game.getBuildMode().exit();
-                    parentWindow.updateBuildModeIndicator();
-                    frame.dispose();
-                }else{
-                    JOptionPane.showMessageDialog(frame,
-                            "Broke",
-                            "Broke",
-                            JOptionPane.INFORMATION_MESSAGE);
-                }
-
-                parentWindow.repaintMap();
-                frame.dispose();
-            });
-
-            btnPanel.add(btn);
+            cardPanel.add(buildCategoryPanel(category, buildings, game, tile, frame, parentWindow,
+                    () -> cards.show(cardPanel, MENU)), category.name());
         }
-
-        JScrollPane scroll = new JScrollPane(btnPanel);
-        panel.add(scroll, BorderLayout.CENTER);
+        cards.show(cardPanel, MENU);
+        panel.add(cardPanel, BorderLayout.CENTER);
 
         JButton cancelBtn = new JButton("Cancel Build Mode [Esc]");
         cancelBtn.addActionListener(e -> {
@@ -160,6 +138,56 @@ public class TileWindow {
         return panel;
     }
 
+    /** The buildings in one category, with a button back to the category menu. */
+    private JPanel buildCategoryPanel(BuildCategory category, List<Building> buildings, Game game, Tile tile,
+                                      JFrame frame, GameWindow parentWindow, Runnable back) {
+        JPanel panel = new JPanel(new BorderLayout(4, 4));
+
+        JLabel title = new JLabel(category.getLabel(), SwingConstants.CENTER);
+        title.setFont(new Font("Monospaced", Font.BOLD, 12));
+        panel.add(title, BorderLayout.NORTH);
+
+        JPanel btnPanel = new JPanel(new GridLayout(0, 1, 4, 4));
+        btnPanel.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+        for (Building prototype : buildings) {
+            JButton btn = new JButton(prototype.getType()
+                    + "  (Resources: " + prototype.getNeededResourcesWeight() + ")");
+            btn.setFont(new Font("Monospaced", Font.PLAIN, 11));
+            btn.addActionListener(e -> createProject(prototype, game, tile, frame, parentWindow));
+            btnPanel.add(btn);
+        }
+        panel.add(new JScrollPane(btnPanel), BorderLayout.CENTER);
+
+        JButton backBtn = new JButton("< Back");
+        backBtn.addActionListener(e -> back.run());
+        panel.add(backBtn, BorderLayout.SOUTH);
+        return panel;
+    }
+
+    private void createProject(Building prototype, Game game, Tile tile, JFrame frame, GameWindow parentWindow) {
+        // Always create the project — let the hub/colony handle affordability messaging
+        BuildingProject project = new BuildingProject(prototype.getType(), prototype, tile);
+
+        if (game.getColony().addProject(project, game.getBuildMode().getActiveHub())) {
+            JOptionPane.showMessageDialog(frame,
+                    prototype.getType() + " project created and assigned to "
+                            + game.getBuildMode().getActiveHub().getName() + ".\n"
+                            + "Builders will begin collecting resources.",
+                    "Project Created",
+                    JOptionPane.INFORMATION_MESSAGE);
+            game.getBuildMode().exit();
+            parentWindow.updateBuildModeIndicator();
+        } else {
+            JOptionPane.showMessageDialog(frame,
+                    "Broke",
+                    "Broke",
+                    JOptionPane.INFORMATION_MESSAGE);
+        }
+
+        parentWindow.repaintMap();
+        frame.dispose();
+    }
+
     // -------------------------------------------------------------------------
     // Resolve which stat panel to show for a given building
     // -------------------------------------------------------------------------
@@ -169,17 +197,4 @@ public class TileWindow {
         return building.getPanel();
     }
 
-    // -------------------------------------------------------------------------
-    // List of buildings available to build — add new types here
-    // -------------------------------------------------------------------------
-    private Building[] getBuildableBuildings() {
-        return new Building[]{
-                new Farm(),
-                new LumberMill(),
-                new Mine(),
-                new House(),
-                new EngineeringHub(),
-                new Storage()
-        };
-    }
 }

@@ -16,6 +16,9 @@ public abstract class Dwelling extends Building{
         this.resLimit = resLimit;
         this.residents = new ArrayList<>();
     }
+    @Override
+    public BuildCategory getCategory() { return BuildCategory.DWELLINGS; }
+
     public void addResident(Colonist resident){
         if((residents.size()+1)<=resLimit){
             resident.setDwelling(this);

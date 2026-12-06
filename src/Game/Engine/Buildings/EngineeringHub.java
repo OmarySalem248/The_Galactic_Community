@@ -8,59 +8,57 @@ import Game.Engine.Inventory.Items.Resources.Wood;
 
 import java.util.*;
 
-public class EngineeringHub extends Building {
+public class EngineeringHub extends Workplace {
 
     private final Map<Progress, List<BuildingProject>> projects = new HashMap<>();
     private final List<BuildingProject> completedProjects = new ArrayList<>();
 
     public EngineeringHub() {
-        super("Engineering Hub", 4, Builder.class, 1000, BuildingType.WORKPLACE);
+        super("Engineering Hub", 4, Builder.class, 1000);
         for (Progress p : Progress.values()) {
             projects.put(p, new ArrayList<>());
         }
     }
+
     @Override
     public void setNeededRes() {
-        addNeededRes(new Wood(),50);
-        addNeededRes(new Stone(),50);
-
-
+        addNeededRes(new Wood(), 50);
+        addNeededRes(new Stone(), 50);
     }
 
-    public void addProject(BuildingProject project) {
+    public synchronized void addProject(BuildingProject project) {
         projects.get(Progress.COLLECTING).add(project);
     }
 
-    public void advanceProject(BuildingProject project, Progress next) {
-        // Remove from current state
+    public synchronized void advanceProject(BuildingProject project, Progress next) {
+        if (next == Progress.DONE) {
+            completeProject(project);
+            return;
+        }
         for (List<BuildingProject> list : projects.values()) {
             list.remove(project);
         }
-        if (next == Progress.DONE) {
-            completeProject(project);
-        } else {
-            project.setProgress(next);
-            projects.get(next).add(project);
-        }
+        project.setProgress(next);
+        projects.get(next).add(project);
     }
 
-    public void completeProject(BuildingProject project) {
+    public synchronized void completeProject(BuildingProject project) {
         for (List<BuildingProject> list : projects.values()) {
             list.remove(project);
         }
         project.setProgress(Progress.DONE);
-        completedProjects.add(project);
+        if (!completedProjects.contains(project)) completedProjects.add(project);
     }
 
-    public boolean hasProjects() {
+    public synchronized boolean hasProjects() {
         return projects.values().stream().anyMatch(l -> !l.isEmpty());
     }
 
-    public boolean isRecruting() {
+    public synchronized boolean isRecruting() {
         return !projects.get(Progress.RECRUITING).isEmpty();
     }
 
-    public BuildingProject getHighPriorityProject(Progress state) {
+    public synchronized BuildingProject getHighPriorityProject(Progress state) {
         List<BuildingProject> list = projects.get(state);
         if (list == null || list.isEmpty()) return null;
         return list.stream()
@@ -68,11 +66,32 @@ public class EngineeringHub extends Building {
                 .orElse(null);
     }
 
-    public List<BuildingProject> getProjects(Progress state) {
-        return projects.getOrDefault(state, Collections.emptyList());
+    /** Highest-priority COLLECTING project that still has a material nobody is fetching. */
+    public synchronized BuildingProject getProjectToHaulFor() {
+        return projects.get(Progress.COLLECTING).stream()
+                .filter(BuildingProject::hasUnclaimedMaterial)
+                .max(Comparator.comparingInt(BuildingProject::getPriority))
+                .orElse(null);
     }
 
-    public List<BuildingProject> getCompletedProjects() {
-        return completedProjects;
+    /** Highest-priority RECRUITING or BUILDING project with room for another builder. */
+    public synchronized BuildingProject getProjectNeedingBuilders() {
+        BuildingProject best = null;
+        for (Progress p : List.of(Progress.RECRUITING, Progress.BUILDING)) {
+            for (BuildingProject proj : projects.get(p)) {
+                if (!proj.hasBuilderVacancy()) continue;
+                if (best == null || proj.getPriority() > best.getPriority()) best = proj;
+            }
+            if (best != null) return best; // recruiting projects come first
+        }
+        return null;
+    }
+
+    public synchronized List<BuildingProject> getProjects(Progress state) {
+        return new ArrayList<>(projects.getOrDefault(state, Collections.emptyList()));
+    }
+
+    public synchronized List<BuildingProject> getCompletedProjects() {
+        return new ArrayList<>(completedProjects);
     }
 }

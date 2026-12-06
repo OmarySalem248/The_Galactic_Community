@@ -20,11 +20,12 @@ public abstract class MacroAction extends ColonistAction {
 
     @Override
     public boolean execute(){
-        updateQueue();
-
+        // Tick first so updateQueue sees this tick's finished micros (and their results)
         microQueue.tick();
         // Register goods picked up this tick right away, so they're never shown nowhere
         if (carryCandidate != null) trackCarried(carryCandidate);
+
+        if (!complete) updateQueue();
         return complete;
     }
     public boolean getComplete() {

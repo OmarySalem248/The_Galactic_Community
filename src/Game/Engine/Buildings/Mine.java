@@ -4,10 +4,10 @@ import Game.Engine.Colonist.Career.Profession.Miner;
 import Game.Engine.Inventory.Items.Resources.Stone;
 import Game.Engine.Inventory.Items.Resources.Wood;
 
-public class Mine extends Building{
+public class Mine extends Workplace {
     public Mine() {
 
-        super("Mine",2, Miner.class,500,BuildingType.WORKPLACE);
+        super("Mine", 2, Miner.class, 500);
 
     }
     @Override
