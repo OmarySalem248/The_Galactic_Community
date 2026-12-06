@@ -1,6 +1,6 @@
 package Game.Engine.Colonist.Career.Profession;
 
-import Game.Engine.Actions.ColonistActions.WorkAction.EngineerCheckAction;
+import Game.Engine.Actions.ColonistActions.WorkAction.Building.BuilderAction;
 import Game.Engine.Colonist.Career.Job.BuildJob;
 import Game.Engine.Colonist.Career.Job.Job;
 import Game.Engine.Colonist.Career.Job.JobType;
@@ -9,7 +9,7 @@ public class Builder extends Profession {
 
 
     public Builder() {
-        super("Builder", EngineerCheckAction.class, JobType.BUILD);
+        super("Builder", BuilderAction.class, JobType.BUILD);
     }
 
     @Override

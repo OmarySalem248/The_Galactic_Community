@@ -45,7 +45,7 @@ public class TileWindow {
 
         BuildMode buildMode = game.getBuildMode();
 
-        if (buildMode.isActive() && !tile.hasBuilding()) {
+        if (buildMode.isActive() && !tile.hasBuilding() && tile.getBuildProject() == null) {
             // --- Build mode: show building picker ---
             frame.add(buildBuildingPicker(game, tile, frame, parentWindow), BorderLayout.CENTER);
 
@@ -81,6 +81,22 @@ public class TileWindow {
             });
             frame.add(new JScrollPane(statPanel), BorderLayout.CENTER);
 
+        } else if (tile.getBuildProject() != null) {
+            // Construction site — live project status
+            BuildingProject project = tile.getBuildProject();
+            JLabel siteLabel = new JLabel(siteText(project), SwingConstants.CENTER);
+            siteLabel.setFont(new Font("Monospaced", Font.BOLD, 12));
+            siteLabel.setForeground(new Color(0xFFA500));
+            TickListener refresher = time -> SwingUtilities.invokeLater(() -> siteLabel.setText(siteText(project)));
+            game.getClock().addTickListener(refresher);
+            frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+            frame.addWindowListener(new WindowAdapter() {
+                @Override public void windowClosed(WindowEvent e) {
+                    game.getClock().removeTickListener(refresher);
+                }
+            });
+            frame.add(siteLabel, BorderLayout.CENTER);
+
         } else {
             // Empty tile, not in build mode
             JLabel emptyLabel = new JLabel("Empty tile", SwingConstants.CENTER);
@@ -89,6 +105,27 @@ public class TileWindow {
         }
 
         frame.setVisible(true);
+    }
+
+    /** HTML summary of a construction site: stage, materials still missing, builders and progress. */
+    private static String siteText(BuildingProject project) {
+        StringBuilder sb = new StringBuilder("<html><center>🔨 ").append(project.getName())
+                .append("<br>").append(project.getProgress());
+        switch (project.getProgress()) {
+            case COLLECTING -> {
+                sb.append("<br>Delivered: ");
+                for (var stack : project.getReqRes().getStacks()) {
+                    int have = project.getPartition().getByClass(stack.getItem().getClass()).stream()
+                            .mapToInt(s -> s.getQuantity()).sum();
+                    sb.append(stack.getItem().getName()).append(' ').append(have)
+                            .append('/').append(stack.getQuantity()).append("  ");
+                }
+            }
+            case BUILDING, DONE -> sb.append("<br>").append(project.getWorkProgress()).append("% built");
+            default -> { }
+        }
+        sb.append("<br>Builders: ").append(project.getBuilders().size()).append('/').append(project.getMaxBuilders());
+        return sb.append("</center></html>").toString();
     }
 
     // -------------------------------------------------------------------------

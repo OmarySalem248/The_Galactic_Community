@@ -10,6 +10,7 @@ import Game.Engine.Inventory.ColonyInvMap;
 import Game.Engine.Inventory.Inventory;
 import Game.Engine.Inventory.Resources;
 import Game.Engine.Map.GameMap;
+import Game.Engine.Map.Tiles.Tile;
 import Game.Engine.Relationships.Relationship;
 import Game.Engine.Colonist.Career.Profession.ProfessionRegistry;
 
@@ -65,10 +66,11 @@ public class Colony {
         Colonist Troy =  new Colonist(this,"Troy",ProfessionRegistry.get("Farmer"), 19,1000,1,'M',persfact.funGuy());
         colonists.add(Troy);
 
-        /*
-        colonists.add(new Colonist(this,"Britta",ProfessionRegistry.get("WoodCutter"),28,1000,1,'F',persfact.comedian()));
         colonists.add(new Colonist(this,"Abed",ProfessionRegistry.get("Builder"),20,1000,1,'M',persfact.awkwardDude()));
         colonists.add(new Colonist(this,"Annie",ProfessionRegistry.get("Builder"),19,1000,1,'F',persfact.perfectionist()));
+
+        /*
+        colonists.add(new Colonist(this,"Britta",ProfessionRegistry.get("WoodCutter"),28,1000,1,'F',persfact.comedian()));
         colonists.add(new Colonist(this,"Shirley",ProfessionRegistry.get("Miner"),43,1000,1,'F',persfact.caring()));
         colonists.add(new Colonist(this,"Pierce",ProfessionRegistry.get("Unemployed"),75,1000,1,'M',persfact.turd()));
 
@@ -236,11 +238,26 @@ public class Colony {
     }
 
     public boolean addProject(BuildingProject project, EngineeringHub activeHub) {
+        Tile site = project.getTargetTile();
+        if (site.hasBuilding() || site.getBuildProject() != null) return false; // site taken
         if (invMap.canAfford(project.getReqRes())){
             activeHub.addProject(project);
+            site.setBuildProject(project);
             return true;
 
         }
         return false;
+    }
+
+    /** A project is finished: put its building on the site and add it to the colony. */
+    public void completeProject(BuildingProject project, EngineeringHub hub) {
+        Tile site = project.getTargetTile();
+        Building building = project.getResultingBuilding();
+        if (hub != null) hub.completeProject(project);
+        site.setBuildProject(null);
+        if (site.hasBuilding()) return; // something got there first
+        map.placeBuilding(building, site.col, site.row);
+        addBuilding(building);
+        status = building.getType() + " built at " + site.col + ", " + site.row;
     }
 }

@@ -61,7 +61,7 @@ public abstract class Building {
             }
         }
         this.tileCoords = new ArrayList<>();
-        this.neededResources = new Inventory();
+        this.neededResources = new Inventory(Float.MAX_VALUE);
         setNeededRes();
         getNeededResources().setMaxWeight((int) getNeededResources().getCurrentWeight());
         this.panel = null;

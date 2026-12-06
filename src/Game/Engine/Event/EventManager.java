@@ -39,6 +39,15 @@ public class EventManager {
             TileGetNeighboursEvent tilen= (TileGetNeighboursEvent) event.data();
             game.getMap().popNeighbours(tilen.origin(), tilen.neighbours());
         });
+        eventBus.subscribe(GameEventType.BUILDING_COMPLETED, event -> {
+            BuildingCompletedEvent done = (BuildingCompletedEvent) event.data();
+            // Fired from a colonist's thread — place the building on the clock thread next tick,
+            // before any colonist runs, so nobody sees the map half-changed.
+            game.getClock().schedule(time -> {
+                game.getColony().completeProject(done.project(), done.hub());
+                return -1;
+            }, 0);
+        });
 
 
     }

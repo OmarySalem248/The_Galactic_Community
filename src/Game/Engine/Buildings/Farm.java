@@ -22,8 +22,6 @@ public class Farm extends Building {
 
     public Farm() {
         super("Farm", 2, Farmer.class, 500, BuildingType.WORKPLACE);
-        addNeededRes(new Wood(),5);
-        addNeededRes(new Stone(),2);
         for (int i = 0; i < 10; i++) {
             PlantIncubater inc = new PlantIncubater();
             incubaters.add(inc);

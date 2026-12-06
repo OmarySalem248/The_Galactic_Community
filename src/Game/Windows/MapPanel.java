@@ -1,5 +1,6 @@
 package Game.Windows;
 
+import Game.Engine.Buildings.Projects.Progress;
 import Game.Engine.Colonist.ColonistAvatar;
 import Game.Engine.Game;
 import Game.Engine.Time.GameClock;
@@ -123,6 +124,20 @@ public class MapPanel extends JPanel {
                         String wip = "WIP";
                         g2.drawString(wip, x + (CELL - fm.stringWidth(wip)) / 2, y + CELL - 4);
                     }
+                }
+
+                // Construction site (no building yet)
+                if (!tile.hasBuilding() && tile.getBuildProject() != null && !tile.getBuildProject().isCompleted()) {
+                    var project = tile.getBuildProject();
+                    g2.setColor(new Color(255, 165, 0, 90));
+                    g2.fillRect(x + 3, y + 3, CELL - 6, CELL - 6);
+                    g2.setColor(new Color(255, 165, 0));
+                    g2.drawRect(x + 3, y + 3, CELL - 6, CELL - 6);
+                    g2.setFont(new Font("Monospaced", Font.BOLD, 8));
+                    FontMetrics fm = g2.getFontMetrics();
+                    String wip = project.getProgress() == Progress.BUILDING
+                            ? project.getWorkProgress() + "%" : "WIP";
+                    g2.drawString(wip, x + (CELL - fm.stringWidth(wip)) / 2, y + CELL - 4);
                 }
 
                 // Colonists on tile

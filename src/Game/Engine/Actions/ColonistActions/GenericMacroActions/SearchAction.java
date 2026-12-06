@@ -44,12 +44,27 @@ public class SearchAction extends MacroAction {
     private BuildingSnapshot target;
     private static final int MAX_TILES = 20 * 20 * 4;
 
+    /** Where found goods are deposited at the search's destination; null = that building's own inventory. */
+    private final Inventory depositInto;
+
     public SearchAction(ActionManager colonist, Search search) {
+        this(colonist, search, null);
+    }
+
+    /**
+     * Search for goods and deposit them into a specific inventory at the search's destination
+     * (e.g. a building project's partition at the engineering hub).
+     */
+    public SearchAction(ActionManager colonist, Search search, Inventory depositInto) {
         super("Search", colonist);
         this.search = search;
+        this.depositInto = depositInto;
         this.delivery = new Delivery();
         carries(delivery);
     }
+
+    /** How many items this search has picked up and is still holding. */
+    public int getCarried() { return collectedSoFar(); }
 
     public Tile getFoundTile() { return foundTile; }
     public boolean wasSuccessful() { return foundTile != null; }
@@ -141,8 +156,9 @@ public class SearchAction extends MacroAction {
                 }else{
                     Building build = colonistam.getCurrentTile().getBuilding();
                     System.out.println(build);
-                    if(build != null && !getMicroQueue().isQueued(DepositDeliveryAction.class)) {
-                        queueAction(new QueuedAction(new DepositDeliveryAction(colonistam, delivery, build.getInv()),30,true,false));
+                    Inventory into = depositInto != null ? depositInto : (build != null ? build.getInv() : null);
+                    if(into != null && !getMicroQueue().isQueued(DepositDeliveryAction.class)) {
+                        queueAction(new QueuedAction(new DepositDeliveryAction(colonistam, delivery, into),30,true,false));
                     }
                 }
 
