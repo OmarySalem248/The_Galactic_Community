@@ -36,6 +36,10 @@ public class Colonist {
     private Colonist bioMother;
     private ArrayList<Colonist> children;
     private String status;
+    private volatile long interactingUntil = Long.MIN_VALUE; // game tick an ongoing interaction ends
+
+    public boolean isInteractingAt(long tick)   { return tick < interactingUntil; }
+    public void setInteractingUntil(long tick)  { this.interactingUntil = tick; }
     private RelationshipSet relationships;
 
     private PersonalityFactory personalityFactory;

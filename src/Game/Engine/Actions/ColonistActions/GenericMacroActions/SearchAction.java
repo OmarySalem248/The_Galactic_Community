@@ -34,8 +34,6 @@ import static Game.Engine.Buildings.BuildingType.STORAGE;
 public class SearchAction extends MacroAction {
 
     private Delivery delivery;
-    private int totalCollected = 0;
-    private final Map<Class<? extends Item>, Integer> collectedPerClass = new HashMap<>();
 
     private final Search search;
     private Tile foundTile = null;
@@ -50,6 +48,7 @@ public class SearchAction extends MacroAction {
         super("Search", colonist);
         this.search = search;
         this.delivery = new Delivery();
+        carries(delivery);
     }
 
     public Tile getFoundTile() { return foundTile; }
@@ -87,10 +86,12 @@ public class SearchAction extends MacroAction {
                     }
                     if (target != null && !getMicroQueue().isQueued(MoveAction.class)) {
                         queueAction(new QueuedAction(new MoveAction(colonistam, target.coords()), 10, true, true));
-                    } else {
+                    } else if (target == null) {
                         MemoryTile next = colonistam.getMemory().wanderUnexplored((MemoryTile) memoryMap.getTileByCoords(current.getCoords()));
                         if (next != null && !getMicroQueue().isQueued(MoveAction.class)) {
                             queueAction(new QueuedAction(new MoveAction(colonistam, next.getCoords()), 30, false, true));
+                            // Not found — count the tile toward giving up
+                            tilesExplored++;
                         }
                     }
                 } else {
@@ -98,28 +99,22 @@ public class SearchAction extends MacroAction {
                         if (current.hasBuilding()) {
                             if (current.getBuilding().getBType() == STORAGE) {
                                 var inv = current.getBuilding().getInv();
-
-                                if(search.invMatches(inv) && !getMicroQueue().isQueued(CollectDeliveryAction.class)){
-                                    queueAction(new QueuedAction(new CollectDeliveryAction(colonistam, delivery, inv, search),30,true,false));
-
-                                }
-                                List<ItemStack> matching = inv.getStacks().stream()
-                                        .filter(s -> search.matches(s.getItem()) && s.getQuantity() > 0)
-                                        .toList();
-
-                                for (ItemStack stack : matching) {
-                                    int toTake = Math.min(stack.getQuantity(), search.getQuantity() - totalCollected);
-                                    if (toTake <= 0) break;
-                                    inv.remove(stack.getItem(), toTake);
-                                    delivery.addItems(stack.getItem(), toTake);
-                                    totalCollected += toTake;
-                                    collectedPerClass.merge(stack.getItem().getClass(), toTake, Integer::sum);
-                                }
-
-                                if (totalCollected >= search.getQuantity()){
+                                // Single collection path: one handful per collect, never more than still needed.
+                                if (getMicroQueue().isQueued(CollectDeliveryAction.class)) break;
+                                int remaining = search.getQuantity() - collectedSoFar();
+                                if (remaining > 0 && search.invMatches(inv)) {
+                                    foundTile = current;
+                                    queueAction(new QueuedAction(
+                                            new CollectDeliveryAction(colonistam, delivery, inv, search, remaining), 30, true, false));
+                                } else if (collectedSoFar() > 0) {
+                                    // Got everything asked for, or all this storage had
+                                    recordSuccess();
                                     setStage(DELIVERING);
+                                } else {
+                                    // Storage doesn't have it — give up instead of waiting here
+                                    recordFailure();
+                                    setComplete(true);
                                 }
-
 
                             }
                         }
@@ -127,8 +122,6 @@ public class SearchAction extends MacroAction {
                 }
 
 
-                // Not found — wander one tile toward unexplored
-                tilesExplored++;
                 if (tilesExplored >= MAX_TILES) {
                     recordFailure();
                     setComplete(true);
@@ -164,24 +157,25 @@ public class SearchAction extends MacroAction {
 
 
 
+    /** Refresh the target snapshot from memory, or drop it if the colonist no longer remembers it. */
     private void updateTargetMemory(MemoryMap memoryMap) {
-        if(target != null) {
-            if (!memoryMap.getSnaps().containsKey(target.type())) {
-                target = null;
-            }
-            if (!memoryMap.getSnaps().get(target.type()).containsKey(target.id())) {
-                target = null;
-            }
-            target = memoryMap.getSnaps().get(target.type()).get(target.id());
-        }
+        if (target == null) return;
+        var ofType = memoryMap.getSnaps().get(target.type());
+        target = (ofType == null) ? null : ofType.get(target.id());
+    }
 
+    /** Total items currently held in this search's delivery. */
+    private int collectedSoFar() {
+        int total = 0;
+        for (ItemStack s : delivery.getItems()) total += s.getQuantity();
+        return total;
     }
 
     private boolean notAtTarget(Tile current) {
         if(target == null){
             return true;
         }
-        return target.coords() != current.getCoords();
+        return !target.coords().equals(current.getCoords());
 
     }
 

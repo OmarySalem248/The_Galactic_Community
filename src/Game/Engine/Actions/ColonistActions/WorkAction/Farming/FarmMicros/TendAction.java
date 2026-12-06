@@ -15,7 +15,7 @@ public class TendAction extends MicroAction {
     @Override
     public boolean execute() {
         colonist.modEnergy(-1);
-        inc.tendto();
+        inc.tendto(colonistam.getTime());
         return true;
     }
 }

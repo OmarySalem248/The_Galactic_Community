@@ -2,6 +2,7 @@ package Game.Windows.BuildingPanels;
 
 import Game.Engine.Buildings.PlantIncubater;
 import Game.Engine.Colonist.Colonist;
+import Game.Engine.Time.GameTime;
 import Game.Engine.Inventory.Items.Plant.*;
 
 import javax.swing.*;
@@ -66,11 +67,11 @@ public class IncPanel extends JPanel {
         add(Box.createVerticalStrut(4));
         add(farmerBox);
 
-        refresh();
+        refresh(null);
     }
 
-    /** Called every tick by FarmPanel. Updates labels and colour only. */
-    public void refresh() {
+    /** Called every tick by FarmPanel. Updates labels and colour only. {@code time} may be null before the first tick. */
+    public void refresh(GameTime time) {
         Plant plant = inc.getPlant();
         if (plant == null) {
             setBackground(EMPTY);
@@ -89,7 +90,7 @@ public class IncPanel extends JPanel {
         } else if (plant.isMatured()) {
             setBackground(READY);
             statusLabel.setText("Ready");
-        } else if (inc.needsTending()) {
+        } else if (inc.needsTending(time)) {
             setBackground(TEND);
             statusLabel.setText("Needs tending");
         } else {

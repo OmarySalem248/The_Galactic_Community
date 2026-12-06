@@ -14,65 +14,91 @@ import Game.Engine.Time.Tickable;
 
 public class PlantIncubater implements Tickable {
 
-    private static final long TEND_INTERVAL_TICKS = 60;
+    /** How often the clock ticks this incubator to grow the plant. Tend timing does NOT depend on it. */
+    private static final long GROWTH_INTERVAL_TICKS = 60;
     private static final long DEATH_GRACE_TICKS   = 1440;
-
-
     private static final long DAY_TICKS           = 1440;
 
     private Plant plant;
     private Colonist assignedFarmer = null;
 
-    private long ticksSinceLastTend = 0;
-    private long ticksSinceDayStart = 0;
+    // Tend timing is kept as absolute game ticks and compared against the GameTime the caller
+    // passes in, so "every 60 minutes" means exactly 60 minutes, whenever anyone checks.
+    private long lastTendTick = 0;      // when it was last tended (or planted)
+    private long allowanceSinceTick = 0; // when today's tend allowance started (planting or midnight)
+    private int lastResetDay = -1;      // calendar day the daily tend allowance was last refilled
     private int tendsDue = 0;
     private boolean tendSched = false;
     private  boolean harvSched = false;
 
     private boolean dead = false;
+    private boolean scheduled = false; // true while a tick chain for this incubator is queued in the clock
 
     public PlantIncubater() {}
 
-    public void plantSeed(Seed seed, GameEventBus eventBus) {
+    public void plantSeed(Seed seed, GameEventBus eventBus, GameTime now) {
         this.plant = seed.createPlant();
 
         this.plant.beginGrowth();
-        this.ticksSinceLastTend = 0;
-        this.ticksSinceDayStart = 0;
+        this.lastTendTick = now.tick();       // first tend is due one delay after planting
+        this.allowanceSinceTick = now.tick();
+        this.lastResetDay = now.day();
         this.tendsDue = plant.getDailyMain();
         this.dead = false;
-        eventBus.fire(new GameEvent<>(GameEventType.SCHEDULE_TICKABLE,
-                new ScheduleRequest(this, plant.getDelay())));
+        // If the previous plant's tick chain is still alive (harvested + replanted within
+        // one tick interval), reuse it. Scheduling again would make this incubator tick
+        // twice as often, and every replant would stack another chain on top.
+        if (!scheduled) {
+            scheduled = true;
+            eventBus.fire(new GameEvent<>(GameEventType.SCHEDULE_TICKABLE,
+                    new ScheduleRequest(this, GROWTH_INTERVAL_TICKS)));
+        }
     }
 
+    /** Clock callback: grows the plant and checks for neglect. */
     @Override
     public long tick(GameTime time) {
-        if (dead || plant == null) return -1;
-
-        ticksSinceLastTend += TEND_INTERVAL_TICKS;
-
-        plant.tick();
-
-        // Reset daily tends at midnight — consistent for all plants regardless of planting time
-        if (ticksSinceLastTend >= plant.getDelay2()) {
-            tendsDue = plant.getDailyMain();
-        }
-
-        long overdueBy = ticksSinceLastTend - plant.getDelay();
-        if (overdueBy >= DEATH_GRACE_TICKS && !plant.isMatured()) {
-            kill();
+        if (dead || plant == null) {
+            scheduled = false; // chain ends here
             return -1;
         }
 
-        return TEND_INTERVAL_TICKS;
+        plant.tick();
+
+        // Only neglect counts toward death — time a tend was due but not done
+        if (needsTending(time) && time.tick() - tendDueSince() >= DEATH_GRACE_TICKS && !plant.isMatured()) {
+            kill();
+            scheduled = false;
+            return -1;
+        }
+
+        return GROWTH_INTERVAL_TICKS;
     }
 
-    public boolean tendto() {
-        if (dead || plant == null) return false;
-        if (!needsTending()) return false;
+    /**
+     * Refill the daily tend allowance when the calendar day has changed. Once today's tends
+     * are used up the plant needs nothing until midnight, so the farmer can go home.
+     * Runs lazily from every time-aware query, so it's exact whoever asks first.
+     */
+    private void syncDay(GameTime time) {
+        if (plant == null || time == null) return;
+        if (time.day() != lastResetDay) {
+            lastResetDay = time.day();
+            tendsDue = plant.getDailyMain();
+            allowanceSinceTick = time.tick() - (time.hour() * 60L + time.minute()); // that midnight
+        }
+    }
+
+    /** The moment the currently-needed tend became due. */
+    private long tendDueSince() {
+        return Math.max(lastTendTick + plant.getDelay(), allowanceSinceTick);
+    }
+
+    public boolean tendto(GameTime now) {
+        if (!needsTending(now)) return false;
         tendsDue--;
         tendSched = false;
-        ticksSinceLastTend = 0;
+        lastTendTick = now.tick();
         return true;
     }
 
@@ -84,10 +110,11 @@ public class PlantIncubater implements Tickable {
         return tendSched;
     }
 
-    public boolean needsTending() {
-        return !dead && plant != null
-                && ticksSinceLastTend >= plant.getDelay()
-                && tendsDue > 0;
+    /** True if a tend is due right now: a tend is left today and the delay since the last one has passed. */
+    public boolean needsTending(GameTime now) {
+        if (dead || plant == null || now == null) return false;
+        syncDay(now);
+        return tendsDue > 0 && now.tick() - lastTendTick >= plant.getDelay();
     }
 
     public boolean canHarvest() {
@@ -96,10 +123,6 @@ public class PlantIncubater implements Tickable {
 
     public void setHarvSched(boolean sched){
         harvSched = sched;
-    }
-
-    public boolean isOverdue() {
-        return ticksSinceLastTend > plant.getDelay();
     }
 
     // Assignment
@@ -130,28 +153,38 @@ public class PlantIncubater implements Tickable {
     public void clear() {
 
         plant = null;
-        assignedFarmer = null;
-        ticksSinceLastTend = 0;
-        ticksSinceDayStart = 0;
+        // Keep the farmer: the assignment is the player's choice (IncPanel) and FarmJob
+        // still lists this incubator, so it will be replanted by the same farmer.
+        tendSched = false;
+        harvSched = false;
         tendsDue = 0;
         dead = false;
     }
 
-    public boolean needsTendingToday() {
-        return tendsDue >0;
+    /** True if any of today's tends are still left (due now or later today). */
+    public boolean needsTendingToday(GameTime now) {
+        if (dead || plant == null) return false;
+        syncDay(now);
+        return tendsDue > 0;
     }
 
-    public int getTimeTill() {
-        int timeleft = (plant.getMATURE_AT() - plant.getProgress())*60;
-        if( (timeleft<= plant.getDelay())|| (timeleft <= plant.getDelay2())){
-            return timeleft;
+    /**
+     * Minutes from {@code now} until this incubator next needs the farmer:
+     * harvest, the next tend today, or (if today's tends are done) midnight.
+     */
+    public int getTimeTill(GameTime now) {
+        if (plant == null) return 0;
+        if (plant.isMatured()) return 0;
+        syncDay(now);
+        // Growth advances once per growth tick, so this one is an upper bound
+        long untilMature = (plant.getMATURE_AT() - plant.getProgress()) * GROWTH_INTERVAL_TICKS;
+        long untilNext;
+        if (tendsDue > 0) {
+            untilNext = Math.max(0, lastTendTick + plant.getDelay() - now.tick());
+        } else {
+            untilNext = DAY_TICKS - (now.hour() * 60L + now.minute());
         }
-        if(tendsDue> 0){
-            return plant.getDelay() - Math.toIntExact(ticksSinceLastTend);
-        }
-        else{
-            return plant.getDelay2() - Math.toIntExact(ticksSinceLastTend);
-        }
+        return (int) Math.max(0, Math.min(untilMature, untilNext));
     }
 
     public boolean isHarvSched() {

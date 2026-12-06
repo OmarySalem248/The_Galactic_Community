@@ -9,7 +9,19 @@ public abstract class WorkAction  extends MacroAction {
         super(name, colonist);
     }
 
-    public void setReminder(Building building){};
+    /**
+     * Called when this work stops (nothing left to do, or the shift ended).
+     * Work that tracks its own timing (e.g. farming) records when it's next needed and
+     * returns true, so the colonist stays off until then. Default: no reminder.
+     */
+    public boolean setReminder(Building building){ return false; }
+
+    /**
+     * Whether this work may be ended right now because the shift is over.
+     * False while in the middle of something that mustn't be dropped (e.g. carrying goods).
+     * Default false: work isn't cut off at shift end unless the subclass opts in.
+     */
+    public boolean canStopNow(){ return false; }
 
     public boolean hasNothingLeftToDo(){
         return false;

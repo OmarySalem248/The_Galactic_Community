@@ -31,18 +31,18 @@ public class DepositDeliveryAction extends MicroAction {
     @Override
     public boolean execute() {
 
-        if(!delivery.isEmpty()){
+        delivery.getItems().removeIf(ItemStack::isEmpty);
+        if (delivery.isEmpty()) return true;
 
-            ItemStack stack = delivery.getItems().getFirst();
-            Item item = stack.getItem();
-            int quant = (int) min(floor(colonistam.getHandfull()/ item.getWeight()), stack.getQuantity());
-            System.out.println(quant);
-            stack.remove(quant);
-            inventory.add(item,quant);
-            return false;
-
-        }
-        return true;
+        ItemStack stack = delivery.getItems().getFirst();
+        Item item = stack.getItem();
+        int quant = (int) min(floor(colonistam.getHandfull() / item.getWeight()), stack.getQuantity());
+        // Only take out of the delivery what the destination actually accepted
+        int added = inventory.add(item, quant);
+        stack.remove(added);
+        // Destination is full — stop here and keep the leftovers in the delivery
+        // so the caller can deal with them instead of them vanishing.
+        return added <= 0;
     }
 
 }

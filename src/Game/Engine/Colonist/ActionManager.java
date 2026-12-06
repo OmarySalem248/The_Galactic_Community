@@ -91,6 +91,12 @@ public class ActionManager {
         this.mentaltime = time;
         memory.updateTime(mentaltime);
 
+        // Work reminder due (e.g. plants need tending again) — back to work, even if asleep:
+        // SleepAction wakes a colonist with work to do once they're rested enough.
+        if (workDone && memory.anyWorkToDo() != null) {
+            workDone = false;
+        }
+
         if (!status().getIsAsleep()) {
             evaluatePriorities(time);
 
@@ -118,7 +124,10 @@ public class ActionManager {
 
 
         // 1. Sleep
-        if (status().getatHome() && colonist.getEnergy() < 1000
+        // Don't lie down if SleepAction would wake us straight away (rested enough + work to do),
+        // otherwise a colonist at home sleeps/wakes every tick and never leaves for work.
+        boolean restedForWork = colonist.getEnergy() >= 900 && status().getshouldWork() && !workDone;
+        if (status().getatHome() && colonist.getEnergy() < 1000 && !restedForWork
                 && !queue.isQueued(SleepAction.class)) {
             Tile homeTile = getFirstTile(colonist.getDwelling());
             queue.add(new QueuedAction(
@@ -133,8 +142,20 @@ public class ActionManager {
             WorkAction currentWork = queue.getWork();
             if (currentWork != null && currentWork.hasNothingLeftToDo()) {
                 currentWork.setReminder(colonist.getAssignedBuilding());
-                Tile homeTile = getFirstTile(colonist.getDwelling());
                 workDone = true;
+                goHome();
+            }
+        }
+
+        // Shift over: wrap up once nothing is in hand, then head home.
+        if (!status().getshouldWork()) {
+            WorkAction currentWork = queue.getWork();
+            if (currentWork != null && currentWork.canStopNow()) {
+                // Work with its own reminders stays off until it's next needed;
+                // other work simply resumes next shift.
+                if (currentWork.setReminder(colonist.getAssignedBuilding())) workDone = true;
+                currentWork.setComplete(true);
+                goHome();
             }
         }
 
@@ -157,7 +178,7 @@ public class ActionManager {
                 queue.add(new QueuedAction(
                         new ConsumeAction(this, (Consumable) food.get(0).getItem()),
                         PRIORITY_WORK, true, false));
-                food.get(0).remove(1);
+                colonist.getInventory().remove(food.get(0).getItem(), 1);
             }
         }
 
@@ -193,17 +214,23 @@ public class ActionManager {
     // Social
     // -------------------------------------------------------------------------
     private void checkSocialOpportunities(GameTime time) {
-        Tile current = getCurrentTile();
-        if (current == null) return;
-        for (ColonistAvatar other : current.getColonists()) {
-            if (other == colonistav) continue;
-            if (time.minute() == 0 && time.hour() % 2 == 0
-                    && !queue.isQueued(ChitChatAction.class)) {
-                queue.add(new QueuedAction(
-                        new ChitChatAction(colonist, other.getColonist()),
-                        PRIORITY_SOCIAL, true, true));
+        if (!(time.minute() == 0 && time.hour() % 2 == 0)) return;
+        if (colonist.isInteractingAt(time.tick())) return;
+        // Anyone on the 3x3 tiles around us (from the observe pass), not just our own tile
+        List<Tile> nearby = interactable != null ? interactable : List.of(getCurrentTile());
+        Building here = getCurrentTile() != null ? getCurrentTile().getBuilding() : null;
+        for (Tile tile : nearby) {
+            if (tile == null) continue;
+            // Walls between: only talk to someone in the same building, or both outdoors (null == null)
+            if (tile.getBuilding() != here) continue;
+            for (ColonistAvatar other : tile.getColonists()) {
+                if (other == colonistav || other.getStatus().getIsAsleep()) continue;
+                ChitChatAction chat = new ChitChatAction(colonist, other.getColonist());
+                if (chat.claim(time.tick())) {
+                    queue.add(new QueuedAction(chat, PRIORITY_SOCIAL, true, true));
+                }
+                return; // one conversation at a time
             }
-            break;
         }
     }
 
@@ -226,6 +253,13 @@ public class ActionManager {
             throw new RuntimeException("Work action missing ActionManager constructor", e);
         } catch (Exception e) {
             throw new RuntimeException("Failed to queue work action", e);
+        }
+    }
+
+    private void goHome() {
+        Tile homeTile = getFirstTile(colonist.getDwelling());
+        if (homeTile != null && !queue.isQueued(MoveAction.class)) {
+            queue.add(new QueuedAction(new MoveAction(this, homeTile.getCoords()), PRIORITY_MOVE, false, true));
         }
     }
 

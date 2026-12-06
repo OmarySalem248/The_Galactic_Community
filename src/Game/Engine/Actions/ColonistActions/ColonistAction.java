@@ -13,7 +13,8 @@ public abstract class ColonistAction {
 
     public ColonistAction(String name,ActionManager colonist) {
         this.colonistam      = colonist;
-        this.colonist = colonistam.getColonist();
+        // Interactions are built without an ActionManager (they involve two colonists)
+        this.colonist = colonistam != null ? colonistam.getColonist() : null;
         this.name = name;
         this.destination = null;
     }

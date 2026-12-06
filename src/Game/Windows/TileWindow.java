@@ -70,7 +70,7 @@ public class TileWindow {
             // Show building stat panel
             BuildingStatPanel statPanel = resolveStatPanel(building);
 
-            TickListener refresher = time -> SwingUtilities.invokeLater(statPanel::refresh);
+            TickListener refresher = time -> SwingUtilities.invokeLater(() -> statPanel.refresh(time));
             game.getClock().addTickListener(refresher);
 
             frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
