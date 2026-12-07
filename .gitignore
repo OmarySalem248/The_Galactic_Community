@@ -1,19 +1,31 @@
-### IntelliJ IDEA ###
+### Build output ###
+target/
 out/
-!**/src/main/**/out/
-!**/src/test/**/out/
+bin/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+### Crash and log files ###
+hs_err_pid*.log
+replay_pid*.log
+*.log
+
+### IntelliJ IDEA ###
+# The project is opened from pom.xml, so IDE settings stay local
+.idea/
+*.iml
+*.ipr
+*.iws
 
 ### Eclipse ###
 .apt_generated
 .classpath
 .factorypath
 .project
-.settings
+.settings/
 .springBeans
 .sts4-cache
-bin/
-!**/src/main/**/bin/
-!**/src/test/**/bin/
 
 ### NetBeans ###
 /nbproject/private/
@@ -25,5 +37,12 @@ bin/
 ### VS Code ###
 .vscode/
 
-### Mac OS ###
+### Claude Code ###
+# Shared project settings in .claude/settings.json stay tracked
+.claude/worktrees/
+.claude/settings.local.json
+
+### OS ###
 .DS_Store
+Thumbs.db
+desktop.ini
