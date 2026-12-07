@@ -1,0 +1,166 @@
+# Utopia — Project & Architecture Overview
+
+Dec 7, 2026 · @Omar
+
+## Overview
+
+Utopia is a real-time colony simulation written in Java with a Swing interface. Autonomous colonists live, work, socialise and explore a tile map. The player watches them, inspects tiles and buildings, and orders new buildings.
+
+Each colonist decides for itself what to do. It acts on its own remembered map of the world, not on the real map. The real world changes only through events.
+
+What the simulation covers today:
+
+- **Time:** one tick is one in-game minute, run every (toggled depending on debug needs) ms of real time. Work hours, sleep and day boundaries follow the in-game clock.
+- **Work:** four working professions (Farmer, Builder, Woodcutter, Miner) each run their own work loop. A Tribe Leader profession exists for government.
+- **Needs:** energy (sleep at home), hunger (eat food from the inventory) and social contact (chats with nearby colonists).
+- **Exploration and memory:** colonists see through field-of-view ray casting and remember what they saw, which can go stale.
+- **Economy:** items, stacks, inventories, storage buildings and deliveries between buildings.
+- **Society:** personalities, relationships, romance, marriage, pregnancy and a basic tribal government.
+- **World:** buildings, trees that regrow after felling, and an invisible 3D mine under the map.
+
+The starting game is a 35 × 25 map with a Farm, Lumber Mill, Mine, Engineering Hub and a Storage holding 10 seeds and 7 food bars. Six colonists start: two farmers, two builders, a woodcutter and a miner, each with a house.
+
+## Source layout
+
+All code sits under `src/Game`, about 11,300 lines of Java in two top-level packages: `Engine` (the simulation) and `Windows` (the Swing UI). `GameLauncher` builds a `Game` and opens the window.
+
+| Package | Responsibility | Key classes |
+| --- | --- | --- |
+| `Game` | Entry point | `GameLauncher` |
+| `Engine` | Root of the simulation: owns the map, colony, clock and event bus | `Game`, `Colony` |
+| `Engine.Time` | Clock, scheduling of timed objects, parallel tick grouping | `GameClock`, `TickScheduler`, `ConflictGraph`, `GameTime`, `Tickable`, `TickListener` |
+| `Engine.Event` | Event bus and the handlers that change the real world | `GameEventBus`, `EventManager`, `GameEventType`, event records |
+| `Engine.Map` | The real map and each colonist's remembered map | `GameMap`, `MemoryMap`, `SearchTile` |
+| `Engine.Map.Tiles` | Tile kinds and snapshots of what a colonist saw | `Tile`, `MemoryTile`, `FogTile`, `BuildingSnapshot`, `EnviroSnapshot`, `Coords` |
+| `Engine.Colonist` | The colonist, its body on the map and its decision-maker | `Colonist`, `ColonistAvatar`, `ActionManager`, `ColonistStatus`, `Pregnancy`, `ColonistGen` |
+| `Engine.Colonist.Memory` | Memory, field of view, searches and to-do reminders | `ColonistMemory`, `FOVCalculator`, `MineMemory`, `ToDo`, `Search*` |
+| `Engine.Colonist.Career` | Professions and jobs | `Profession`, `ProfessionRegistry`, `Farmer`, `Builder`, `Woodcutter`, `Miner`, `TribeLeader`, `Job` |
+| `Engine.Colonist.Personality` | Traits and preset personalities | `Personality`, `PersonalityTraits`, `PersonalityFactory` |
+| `Engine.Actions` | Everything a colonist or the colony can do | `ActionQueue`, `QueuedAction`, macro, micro, work and interaction actions |
+| `Engine.Buildings` | Buildings, plant incubators and construction projects | `Building`, `Workplace`, `Dwelling`, `StorageFacility`, `Farm`, `EngineeringHub`, `BuildingProject`, `PlantIncubater` |
+| `Engine.Environment` | Trees and other map objects | `EnviroObject`, `Tree`, `OakTree`, `BirchTree`, `GrowingTree` |
+| `Engine.Mine` | The invisible 3D mine | `MineMap`, `MineTile`, `CaveTile`, `MineTileGen` |
+| `Engine.Inventory` | Items, stacks, inventories and deliveries | `Item`, `ItemStack`, `Inventory`, `Delivery`, `ColonyInvMap`, `Resources` |
+| `Engine.Relationships` | Colonist-to-colonist relationships | `Relationship`, `RelationshipSet`, `RelationshipManager`, `RelationshipType` |
+| `Engine.Government` | Leadership and government types | `ColonyLeadership`, `Government`, `TribalGovernment`, `Anarchy` |
+| `Engine.Modes` | Global UI modes | `BuildMode` |
+| `Windows` | Swing UI: main window, map, colonist list, relationships, tile and building panels | `GameWindow`, `MapPanel`, `ColonistsWindow`, `RelationshipPanel`, `TileWindow`, `BuildingPanels.*` |
+
+Design docs are in `docs/`: this overview, `COLONIST_ACTIONS.md`, `BUILDING_SYSTEM.md`, `LUMBER_SYSTEM.md` and `MINING_SYSTEM.md`. Older design notes sit next to the code as plain-text files, for example `Actions/Macro vs Micro Actions` and `Map/MemoryMaps`.
+
+## Architecture
+
+`Game` is the root object. It owns the real `GameMap`, the `Colony`, the `GameClock` and the `GameEventBus`, and the Swing UI reads from it. The key rule: colonists decide using their own memory and change the real world only by firing events.
+
+Each tick the clock wakes any due timers, then builds a conflict graph so colonists that share a tile or building run on the same thread and groups run in parallel. Each colonist's `ActionManager` picks what to do, and its actions read the colonist's `MemoryMap` for paths and searches. When an action needs to move, look, chop, mine or finish a building, it fires an event; `EventManager` applies it to the map, mine, colony or clock. Vision events write what the colonist sees back into its memory.
+
+One tick, in order:
+
+1. Advance the clock by one minute and update the map's time.
+2. `TickScheduler` runs every due `Tickable` (plant incubators, regrowing trees) and reschedules those that ask for it.
+3. `ConflictGraph` groups colonists by shared tile and assigned building.
+4. Each group runs on a thread pool; each colonist's `ColonistAvatar.tick` runs its `ActionManager`, then updates its status.
+5. Tick listeners fire, which refreshes the UI.
+
+Shared state that parallel groups can touch is guarded: the scheduler, memory maps, tree and mine damage, project material claims and conversation claims are synchronized.
+
+## Key mechanics
+
+### Colonist: data, body and mind
+
+A colonist is split into three objects. `Colonist` holds the data: name, age, energy, hunger, health, profession, assigned building, dwelling, personality, relationships and a 100-slot inventory. `ColonistAvatar` is the body on the map; it knows its current tile and status. `ActionManager` is the mind; it owns the action queue, the memory and the memory map.
+
+Each tick, `ActionManager.run` does this:
+
+1. Observe the surroundings (field of view into memory, and the 3 × 3 tiles it can touch via `COLONIST_OBSERVE`).
+2. If awake, evaluate priorities in order: sleep at home, leave work early if nothing is left, wrap up at shift end, start work, eat when hunger is over 40, then look for someone to chat with.
+3. Tick the action queue.
+
+### Actions: macros, micros and the queue
+
+Every action extends `ColonistAction`, whose `execute()` returns true when it is done. Actions are wrapped in a `QueuedAction` with a priority, a parallel flag and an interruptible flag. `ActionQueue` promotes pending actions to active ones, lets a higher-priority action bump an interruptible one, and runs everything active each tick.
+
+- **Micro actions** do one concrete step: `MoveAction`, `PickupAction`, `DropAction`, `CollectDeliveryAction`, `DepositDeliveryAction`, `CheckAction`, `SleepAction`, `EatAction`, plus work steps such as `PlantAction`, `TendAction`, `HarvestAction`, `ChopAction`, `MineAction` and `ConstructAction`.
+- **Macro actions** hold their own micro queue and decide which micro to queue next in `updateQueue()`. The design note calls them "multiple micros in a trench coat". `SearchAction`, `EnviroSearchAction`, `FetchAction`, `DeliverAction`, `StoreAction` and `DropOffAction` are the shared macros.
+- **Work actions** are macros with shift hooks: `hasNothingLeftToDo()`, `canStopNow()` (false while carrying goods) and `setReminder()` (record when work is next needed).
+- **Interactions** (`ChitChatAction`, `FlirtAction`, `DateAction`, `ProposeAction`, `MarryAction`, `IntercourseAction`, `WorshipAction`, `LeaderSpeech` and others) involve two colonists, run for a fixed duration and change both relationships. `claim()` reserves both colonists so a pair has only one conversation at a time.
+- **Colony actions** (`AssignAction`, `BuildAction`) act on the colony as a whole.
+
+Because a macro keeps its own queue, a distracted colonist can set work aside and later pick it up where it left off.
+
+### Professions and work loops
+
+`ProfessionRegistry` maps each profession name to an instance. Each profession names its work action class and job type; `ActionManager` creates the work action by reflection when work hours start. Default work hours are 08:00 to 17:00 on weekdays 1 to 5; farmers may work 08:00 to 22:00 but only go in when a reminder is due.
+
+| Profession | Work action | Workplace | Loop |
+| --- | --- | --- | --- |
+| Farmer | `FarmAction` | Farm (2 workers) | Store goods when the farm is 85% full, search for seeds if none, plant, tend and harvest own incubators. |
+| Builder | `EngineerCheckAction` | Engineering Hub (4 workers) | Build on site if assigned; otherwise haul a missing material into a project at the hub, or join a project that needs hands. |
+| Woodcutter | `WoodCutAction` | Lumber Mill (2 workers) | Find a remembered or new tree, chop it, carry wood to the mill, move it to storage when the mill is nearly full. |
+| Miner | `MiningAction` | Mine (2 workers) | Enter the mine at depth 0, follow previous tunnels to a dead end, mine, carry stone, ore and gems out. |
+
+Woodcutters and miners drop off everything they carry at storage at the end of their shift.
+
+### Memory, fog and search
+
+Each colonist has a `MemoryMap`, a subclass of `GameMap` that starts with only the spawn tile known. Unseen tiles are `FogTile`s; seen tiles are `MemoryTile`s. The map grows as the colonist sees further.
+
+Vision is ray casting on the real map, stopped by tiles that block vision. Memory keeps snapshots of buildings and environment objects by type, so a search can ask "what trees do I remember?". Memory is only corrected when a tile is seen again, so a woodcutter can walk to a tree someone else already felled.
+
+`MemoryMap` also does pathing: `firstStep` finds the next step of the shortest known path round remembered obstacles, and `nearestFrontier` finds the nearest known tile next to unexplored ground. `ColonistMemory` records each search's result with a 6-hour cooldown, and keeps `ToDo` reminders for work.
+
+### Items, inventory and deliveries
+
+Items are classes (`Wood`, `Stone`, `CopperOre`, `IronOre`, `GoldOre`, `Ruby`, `Diamond`, `UberrySeed`, `Utopiberry`, `UtopiaBar`) grouped by `ItemType`: FOOD, MEDICINE, SEED, RESOURCE, ORE and GEM. They are held in `ItemStack`s inside an `Inventory`.
+
+Goods moved for work travel in a `Delivery`, kept apart from the colonist's own items so they are never mixed. `ColonyInvMap` totals what all storage buildings hold, so the colony can refuse projects it cannot afford. It does not collect materials; builders do.
+
+### Buildings and construction
+
+`Building` has a worker limit, a compatible profession, a storage size, a type and a build-menu category. Subclasses are workplaces (Farm, Lumber Mill, Mine, Engineering Hub, Tribe Centre), dwellings (House), storage and recreation (Park, Cafe).
+
+A `BuildingProject` lives on the Engineering Hub. Builders claim missing materials so two never fetch the same thing, deliver them into the project, then do the work: 0.5 work ticks per unit of material weight. When it finishes, a `BUILDING_COMPLETE` event places the building on the map.
+
+Farms grow plants in `PlantIncubater`s, which the clock ticks every 60 minutes. A plant needs tending on a schedule with a daily allowance, and dies after 1,440 minutes (one day) of neglect.
+
+### Environment and the mine
+
+Trees (`OakTree`, `BirchTree`) have health, wood per chop and a regrowth time by class. A felled tree becomes a `GrowingTree`, scheduled on the clock to turn back into a tree. Trees block movement and vision.
+
+The `MineMap` is an invisible 35 × 25 × 50 grid under the map. `MineTileGen` gives each tile 25 items when the map is made, rolling once per tile:
+
+| Depth (z) | Roll table | Items per tile |
+| --- | --- | --- |
+| 1–25 | 30% copper, 25% iron, 15% gold, rest stone | 5 ore and 20 stone, or 25 stone |
+| 26–50 | 20% diamond, 10% ruby, 15% gold, 15% iron, rest stone | 5 ore or gem and 20 stone, or 25 stone |
+
+A basic miner takes 2 in-game days to break a tile; several miners can share one tile's health. Mined tiles become `CaveTile`s that miners walk through later, and miners remember only the cave tiles they mined or saw.
+
+### Society and government
+
+A `Personality` scores five traits: friendliness, humour, influence, romance and seduction. `PersonalityFactory` has presets such as `futureDictator`, `funGuy` and `perfectionist`. Relationships are per pair and typed as platonic, familial, romantic, sexual, admiration or proximity.
+
+Every even hour, an awake colonist may start a chat with someone on the 3 × 3 tiles around them, in the same building or both outdoors. Chats last 5 to 20 ticks depending on both colonists' sociability. Romance can lead to marriage and pregnancy, and newborns get generated names.
+
+`ColonyLeadership` starts in `Anarchy`. `setLeadership` picks the most favoured living colonist as Tribe Leader and switches to `TribalGovernment`, which assigns unemployed adults to farms when food runs short. `GovernmentType` also lists democracy, monarchy, council, theocracy, fascism, socialism and communism, not yet built.
+
+### User interface
+
+`GameWindow` opens a Swing frame titled "Utopia" with a stats row, a view dropdown, "End Turn" (one tick) and "Auto Run" (start the clock). Views are `MapPanel`, `ColonistsWindow` and `RelationshipPanel`. Clicking a tile opens a `TileWindow` showing its contents, building panels such as `FarmPanel` and `IncPanel`, and a categorised build menu that creates projects. UI panels refresh as clock `TickListener`s.
+
+## Open work and observations
+
+The annotations show a codebase mid-refactor toward macro/micro actions and memory-only map access. These points come from the notes and the current code.
+
+**Planned or in progress, per the annotations**
+
+- **Map access overhaul.** `Map/MASSIVE OVERHAUL…` asks for colonists to stop touching the real map directly. Movement, vision, tree and mine changes now go through the event bus; the note weighs that against one event that hands each colonist its 3 × 3 interactable tiles, which `COLONIST_OBSERVE` now does.
+- **Movement rework.** `Actions/Queue/Rework destination` describes a `MoveManager` with a path queue. The later `Macro vs Micro Actions` note expects macros to make it obsolete; `MoveManager` is still in the source.
+- **Search as an inverted delivery.** `Map/Search Tile` describes a `SearchTile` as an imaginary destination for "I know what, not where" jobs. `Search deliver macros` describes `FetchAction` wrapping search and delivery so origin and destination stay in one place.
+- **Smarter colony inventory.** `ColonyInvMap` has a TODO to index resources by building, so colonists know where to look first.
+- **Future features.** Mine tile types with guaranteed drops, miner skill and tools, world generation to replace hard-coded tree placement, rock objects for mining, and the unbuilt government types.
+
+**Observed in the code**
+
+- Nothing calls `ColonyLeadership.setLeadership` or `Government.assignJobs`, so the colony stays in Anarchy. This is deliberate for now: leadership will be reworked.
+- `Engineer`, `Leader` and `Following` exist but are not registered or used; `BuilderAction` is an empty shell next to `EngineerCheckAction`.
