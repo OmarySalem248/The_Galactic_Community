@@ -22,7 +22,6 @@ public class DepositDeliveryAction extends MicroAction {
     private Inventory inventory;
 
     public DepositDeliveryAction(ActionManager am, Delivery delivery, Inventory inv) {
-        System.out.println("dwd");
         super("DepositDelivery", am);
         this.delivery = delivery;
         this.inventory = inv;

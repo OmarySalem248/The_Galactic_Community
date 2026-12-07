@@ -20,7 +20,6 @@ public class PlantAction extends MicroAction {
 
     @Override
     public boolean execute() {
-        System.out.println("plantin it up");
         inc.plantSeed(seed, colonistam.getEventBus(), colonistam.getTime());
         return true;
     }

@@ -34,9 +34,6 @@ public class ColonistAvatar {
     }
 
     public void tick(GameTime time) {
-        if(colonist.getName().equals("Annie")){
-            System.out.println("letsago");
-        }
         actionManager.run(time,getCurrentTile());
         status.update(time);
 

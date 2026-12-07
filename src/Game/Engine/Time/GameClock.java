@@ -3,7 +3,6 @@ package Game.Engine.Time;
 import Game.Engine.Colonist.ColonistAvatar;
 import Game.Engine.Map.GameMap;
 import Game.Engine.Game;
-import Game.Engine.Time.WorldEvent.WorldEventManager;
 
 import javax.swing.Timer;
 import java.util.ArrayList;
@@ -26,7 +25,6 @@ public class GameClock {
     private static final int TICK_MS = 50; // real ms per in-game tick — tweak freely
 
     private final GameMap map;
-    private WorldEventManager eman;
 
     private int weekday;
     private long tick;
@@ -48,7 +46,6 @@ public class GameClock {
 
     public GameClock(Game game) {
         this.game = game;
-        this.eman = new WorldEventManager(game);
         this.map  = game.getMap();
         this.tick = 0;
         this.ticc = 0;
@@ -82,9 +79,6 @@ public class GameClock {
         if (minute >= 60) { minute = 0; hour++; }
         if (hour   >= 24) { hour   = 0; day++;  }
         GameTime time = new GameTime(minute, hour, day, getWeekday(), ticc);
-        if(minute == 0){
-            System.out.println(time);
-        }
         game.getMap().updateTime(time);
 
         // Only run scheduled Tickables that are actually due this tick

@@ -66,7 +66,6 @@ public class ColonistMemory {
             ArrayList<ToDo> todoList = todoMap.get(TodoType.WORK);
             for(ToDo todo: todoList){
                 if(todo.getTime().lessThan(mentalTime)){
-                    System.out.println("gotta do that");
                     todoList.remove(todo);
                     return todo;
 

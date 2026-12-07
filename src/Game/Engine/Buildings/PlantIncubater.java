@@ -145,7 +145,6 @@ public class PlantIncubater implements Tickable {
     public Plant getPlant()  { return plant; }
 
     private void kill() {
-        System.out.println("Skull emoji");
         dead  = true;
         plant = null;
     }

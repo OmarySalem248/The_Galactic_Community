@@ -85,9 +85,6 @@ public class ActionManager {
     public void run(GameTime time, Tile location) {
         memory.observe(location.getCoords());
         eventBus.fire(new GameEvent<>(GameEventType.COLONIST_OBSERVE, new ColonistObserveEvent(this,location)));
-        if(colonist.getName().equals("Annie")){
-            System.out.println("Sfdf");
-        }
         this.mentaltime = time;
         memory.updateTime(mentaltime);
 
@@ -162,9 +159,6 @@ public class ActionManager {
         // 5. Work
         if (status().getshouldWork()
                 && !queue.isQueued(WorkAction.class) && !workDone) {
-            if(colonist.getName().equals("Annie")){
-                System.out.println("ERRFEF");
-            }
 
             queueWorkAction();
 
