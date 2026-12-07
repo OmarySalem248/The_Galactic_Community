@@ -1,0 +1,33 @@
+# CLAUDE.md
+
+Utopia: a text-based colony simulation in Java (Swing UI). All code is under `src/Game`; the entry point is `Game.GameLauncher`.
+
+## Build and run
+
+The code needs **JDK 25 or newer**: it uses statements before `super(...)` in constructors (flexible constructor bodies). The IntelliJ project is set to JDK 26. There is no Maven or Gradle build.
+
+```bash
+find src -name "*.java" > /tmp/srcs.txt && javac -d out @/tmp/srcs.txt
+```
+
+```bash
+java -cp out Game.GameLauncher
+```
+
+## Design docs
+
+Read the relevant one before changing a system:
+
+- [`docs/COLONIST_ACTIONS.md`](docs/COLONIST_ACTIONS.md): how colonists decide and act each tick (ActionManager, ActionQueue, macro/micro actions, WorkAction hooks, adding a job).
+- [`docs/BUILDING_SYSTEM.md`](docs/BUILDING_SYSTEM.md): build mode, Engineering Hub, building projects and the builder's work loop.
+- [`docs/LUMBER_SYSTEM.md`](docs/LUMBER_SYSTEM.md): environmental objects and woodcutting.
+- [`docs/MINING_SYSTEM.md`](docs/MINING_SYSTEM.md): the underground mine map and mining.
+
+## Conventions
+
+- Prefer small targeted changes over large rewrites.
+- Colonists act through their `ActionManager`, the event bus and their own `MemoryMap`, never through `Colony` or the real `GameMap`.
+- Colonists tick in parallel groups (`ConflictGraph`), so objects shared between groups need `synchronized`.
+- UI updates off the Swing thread go through `SwingUtilities.invokeLater`.
+- No debug `System.out` output.
+- Leadership (`ColonyLeadership`, the government classes, `Anarchy`) is due for a complete rework: leave it as it is and don't wire up `setLeadership` or `Government.assignJobs`.

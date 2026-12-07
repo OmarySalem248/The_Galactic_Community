@@ -1,0 +1,113 @@
+# How colonist actions and work run
+
+Every tick, a colonist's `ActionManager` picks what matters and ticks its queue. Macro actions only decide; micro actions do the work, one step per tick.
+
+## One tick, nested
+
+1. **`GameClock.tick()`** (1 tick = 1 game minute). Runs due scheduled `Tickable`s (incubators, building completion) on the clock thread, then ticks every avatar. Colonists that could interact are grouped on one thread; groups run in parallel, so shared objects need `synchronized`.
+2. **`ActionManager.run()`** (per colonist). The colonist's brain; it never does work itself.
+   - a. Observe: update memory map and nearby tiles.
+   - b. `evaluatePriorities()`: add actions to the queue (asleep colonists skip this).
+   - c. Status = name of the queue's top action.
+   - d. `queue.tick()`.
+3. **`ActionQueue`**. Wraps each action in a `QueuedAction` with a priority and two flags. Each tick it promotes pending actions to active, executes every active one, and drops those whose `execute()` returned true. Holds, for example, SleepAction, ChitChatAction, ConsumeAction and the WorkAction.
+4. **Macro action** (FarmAction, EngineerCheckAction, other WorkAction subclasses). "Micros in a trench coat." `execute()` calls `updateQueue()`, then ticks its own queue. It is finished only when it calls `setComplete(true)`. WorkActions are queued non-interruptible so they are never bumped mid-job.
+5. **Micro queue**. Same `ActionQueue` class, so macros nest: FarmAction queues a StoreAction, which queues its own Move/Collect/Deposit. SearchAction is a nested macro with its own micro queue (MoveAction, CollectDeliveryAction, DepositDeliveryAction).
+6. **`MicroAction.execute()`**. One small step per tick that changes the world (MoveAction, PlantAction, ConstructAction). Returns `false` to keep running (Move steps one tile), `true` when done.
+
+## The queue's rules
+
+`new QueuedAction(action, priority, isParallel, isInterruptible)`
+
+1. **Blocked:** if an active action is non-parallel and non-interruptible, only parallel actions may be promoted.
+2. **Bumping:** a non-parallel newcomer removes active interruptible actions with lower priority. Nothing re-queues a bumped action, so a bumped macro loses its progress.
+3. **Otherwise everything is promoted.** Several active actions all execute in the same tick; "parallel" only affects blocking and bumping.
+4. **Higher number runs first** among pending actions. `peek()` returns the first active action, which becomes the colonist's status.
+5. **Guards:** `isQueued(Class)` checks active and pending (subclasses count). `getWork()` finds the current WorkAction.
+
+## Priorities in use
+
+| Action | Priority | Parallel | Interruptible |
+|---|---|---|---|
+| SleepAction | MAX_VALUE | no | yes |
+| MoveAction (home) | 10 | no | yes |
+| WorkAction | 5 | yes | no |
+| ConsumeAction | 5 | yes | no |
+| ChitChatAction | 3 | yes | yes |
+| Search / Store / Tend (micro queue) | 100 | yes | yes |
+| Move (micro queue) | 10-30 | mixed | yes |
+| Collect / Deposit | 30 | yes | no |
+
+## `evaluatePriorities()`, in order
+
+1. **Sleep:** at home with energy under 1000 (and not already rested enough for work) → queue SleepAction and stop evaluating. SleepAction wakes the colonist at 900+ energy with work due, or at 1000.
+2. **Early leave:** during the shift, if the WorkAction says `hasNothingLeftToDo()` → `setReminder()`, set `workDone`, go home.
+3. **Shift over:** outside work hours, once `canStopNow()` → `setReminder()` (sets `workDone` if it returns true), complete the work, go home.
+4. **Work:** in work hours, with no WorkAction queued and `!workDone` → build one from `profession.getWorkAction()` by reflection and queue it.
+5. **Hunger:** hunger over 40 and food in the personal inventory → queue a ConsumeAction.
+6. **Social:** every even hour, a chat with someone on a nearby tile in the same building (or both outdoors).
+
+## The work lifecycle
+
+shift starts → queue WorkAction → work → nothing left / shift ends → `setReminder` → ToDo in memory → when due: `workDone = false`
+
+A WorkAction subclass plugs into the manager through three hooks:
+
+| Hook | Default | Meaning |
+|---|---|---|
+| `hasNothingLeftToDo()` | false | Leave the shift early. With the default, the colonist stays for the whole shift. |
+| `canStopNow()` | false | Safe to stop at shift end (not carrying goods). **The default false means the shift never ends**, so override it. |
+| `setReminder(building)` | false | Add a WORK ToDo and return true. Return false after early leave and `workDone` is never reset. |
+
+## Adding a new job
+
+1. Write the macro: extend `WorkAction`, implement `updateQueue()` (decide; guard every `queueAction` with `isQueued`), and override `canStopNow()`, `hasNothingLeftToDo()` and `setReminder()`.
+2. Point the profession at it: `super("Miner", MiningAction.class, JobType.MINE);`
+3. Add a `Job` subclass if it needs per-colonist state.
+
+## FarmAction decides
+
+1. Not on the farm → Move there.
+2. Farm inventory ≥ 85% full → StoreAction food or seed to storage.
+3. No seeds anywhere and free incubators → SearchAction for seeds (respecting the failed-search cooldown).
+4. Free incubator and seeds on the farm → PlantAction.
+5. Own incubators due → TendAction; mature ones whose yield fits (counting room already reserved by queued harvests) → HarvestAction. A harvest that no longer fits when it runs un-schedules itself so it is queued again later.
+6. Leftover food → StoreAction; full storage waits 120 ticks before trying again.
+
+## EngineerCheckAction decides
+
+The builder's WorkAction (`WorkAction/Building/EngineerCheckAction`). `WorkAction/BuilderAction` is an empty, unused stub.
+
+1. FetchAction running → wait; when it completes, release the material claim and move the project to RECRUITING if fully stocked.
+2. ConstructAction queued → keep building; anything else in the micro queue (a Move) → wait for it.
+3. Own project is BUILDING → Move to the site, then queue a ConstructAction there. Own project is DONE → leave it.
+4. No hub assigned → idle. Not at the hub → Move there.
+5. At the hub: a COLLECTING project with an unclaimed material → claim it and start a FetchAction into the project's partition (skipped while that material's search is on cooldown).
+6. Otherwise, with no project of its own, join a RECRUITING (first) or BUILDING project with a free builder slot; joining a RECRUITING project moves it to BUILDING.
+7. Nothing → "Waiting at hub" / "Idle at hub". `canStopNow()` is false while a fetch is running; the hooks for early leave and reminders keep their defaults.
+
+## Generic macros
+
+| Macro | Stages | Uses |
+|---|---|---|
+| SearchAction | COLLECTING → DELIVERING | Goes to the best storage it remembers (or wanders), collects up to the search quantity, then deposits at `search.getDest()` (optionally into a given inventory). A failure records a 6-hour cooldown. |
+| StoreAction | COLLECTING → DELIVERING → RETURNING | Moves goods of one type from a building to storage; if storage is full, takes them back. |
+| FetchAction | SEARCHING → DELIVERING → RETURNING | SearchAction, then DeliverAction to a given tile and inventory; leftovers the destination can't take go back to the storage they came from. `wasSuccessful()` reports whether anything arrived. |
+| DeliverAction | n/a | Moves to the destination tile, then DepositDeliveryAction until the delivery is empty or the destination is full (`hasLeftovers()`). |
+
+## Micro actions
+
+| Micro | Each tick |
+|---|---|
+| MoveAction | One tile, x first then y, through the memory map; done on arrival. |
+| CollectDeliveryAction | Takes one handful (handful ÷ item weight) into a Delivery; one tick. |
+| DepositDeliveryAction | One handful into the target; done when empty or the target is full. |
+| Plant / Tend / Harvest | Farm work on one incubator. |
+| ConstructAction | Adds productivity to the project; the builder who finishes it fires BUILDING_COMPLETED. |
+| SleepAction, ConsumeAction | Queued by the manager directly, not by work. |
+
+## Gotchas
+
+- **Make `updateQueue` idempotent.** It runs every tick. Guard each `queueAction` with `isQueued`, or keep a reference to the action and check `getComplete()`, or you will queue duplicates.
+- **Goods in transit.** Call `carries(delivery)` in a macro so carried goods show on the colonist; they are removed on `setComplete(true)`. Never let `canStopNow()` be true mid-trip.
+- **Status text.** The colonist's status is the top action's name, so `setName(...)` inside a macro is how you show what it is doing.

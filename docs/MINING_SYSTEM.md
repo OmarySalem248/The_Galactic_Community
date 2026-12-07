@@ -1,6 +1,6 @@
 # Mining system: architecture brief
 
-Design intent from the game's author. Follow it as written. Anything not stated is under "Open points" for the author to decide. Do not invent behaviour for those. Read the Colonist Actions Sheet, `BUILDING_SYSTEM.md` and `LUMBER_SYSTEM.md` first. Mining reuses the same macro/micro, search, delivery and store patterns as woodcutting.
+Design intent from the game's author. Follow it as written. Anything not stated is under "Open points" for the author to decide. Do not invent behaviour for those. Read `COLONIST_ACTIONS.md`, `BUILDING_SYSTEM.md` and `LUMBER_SYSTEM.md` first. Mining reuses the same macro/micro, search, delivery and store patterns as woodcutting.
 
 ## 1. The MineMap
 

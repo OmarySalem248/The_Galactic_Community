@@ -1,6 +1,6 @@
 # Environmental objects & woodcutting: architecture brief
 
-Design intent from the game's author. Follow it as written. Anything not stated here is listed under "Open points" for the author to decide. Do not invent behaviour for those. Read `BUILDING_SYSTEM.md` and the Colonist Actions Sheet first for the action model (macro/micro, ActionQueue, WorkAction hooks).
+Design intent from the game's author. Follow it as written. Anything not stated here is listed under "Open points" for the author to decide. Do not invent behaviour for those. Read `BUILDING_SYSTEM.md` and `COLONIST_ACTIONS.md` first for the action model (macro/micro, ActionQueue, WorkAction hooks).
 
 ## 1. Environmental objects
 
