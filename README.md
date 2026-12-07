@@ -5,15 +5,15 @@
 A text-based colony simulation in Java. Colonists farm, build, cut wood and mine. Each one makes its own decisions from what it has seen, and their ticks run in parallel.
 
 ![img.png](img.png)<!-- TODO: add a screenshot or GIF, e.g. docs/images/screenshot.png -->
-<!-- ![Utopia screenshot](docs/images/screenshot.png) -->
+
 
 ## About
 
-Say hello to the Utopians! A village of hard-working individuals for you care for and manage. Delve into the mechanics of utopia as the utopians collect, resources, socialise and maybe even take a life of their own.
+Say hello to the Utopians! A village of hard-working individuals for you care to for and manage. Delve into the mechanics of utopia as the utopians collect, resources, socialise and maybe even take on a life of their own.
 
-Inspired by life sim games and RTSs I started Utopia under the name "The Galactic Community" (A reference to my favourite show that is reflected in the names of the beginner utopians). I used this project as an arena to practice my object oriented programming skills and backend architecture. After pouring so much effort into it, I intergrated AI agents into the  workflow to onto my architecture using my own carefully thought out engineering and design skills.
+Inspired by life sim games and RTSs I started Utopia under the name "The Galactic Community" (A reference to my favourite show that is reflected in the names of the beginner utopians). I used this project as an arena to practice my object oriented programming skills and backend architecture. After pouring so much effort into the core system myself, I integrated AI agents into the workflow of my architecture using my own engineering and design skills.
 
-I am  very excited to show this project, alongside all future features and additions I plan on making! This is only the beginning for the utopians.
+I am very excited to show this project, alongside all future features and additions I plan on making! This is only the beginning for the utopians.
 
 ## Features
 
@@ -108,8 +108,8 @@ CI runs these on every push.
 
 ## Roadmap
 
--Flesh out social systems for utopians (friends, family, marriage, religion)
+- Flesh out social systems for utopians (friends, family, marriage, religion)
 
--Add government and leadership into the village.
+- Add government and leadership into the village.
 
--Add a away for players to maketheir own utopians.
+- Add a way for players to make their own utopians.
