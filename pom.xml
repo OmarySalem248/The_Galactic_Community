@@ -49,7 +49,7 @@
                     <finalName>utopia</finalName>
                     <archive>
                         <manifest>
-                            <mainClass>Game.GameLauncher</mainClass>
+                            <mainClass>game.GameLauncher</mainClass>
                         </manifest>
                     </archive>
                 </configuration>

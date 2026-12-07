@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Utopia: a text-based colony simulation in Java (Swing UI). All code is under `src/Game`; the entry point is `Game.GameLauncher`.
+Utopia: a text-based colony simulation in Java (Swing UI). All code is under `src/game`; the entry point is `game.GameLauncher`.
 
 ## Build and run
 
@@ -15,7 +15,7 @@ Without Maven:
 
 ```bash
 find src -name "*.java" > /tmp/srcs.txt && javac -d out @/tmp/srcs.txt
-java -cp out Game.GameLauncher
+java -cp out game.GameLauncher
 ```
 
 ## Design docs

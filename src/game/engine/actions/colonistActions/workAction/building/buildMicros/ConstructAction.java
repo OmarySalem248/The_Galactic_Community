@@ -1,0 +1,45 @@
+package game.engine.actions.colonistActions.workAction.building.buildMicros;
+
+import game.engine.actions.colonistActions.genericMicroActions.MicroAction;
+import game.engine.buildings.workplaces.EngineeringHub;
+import game.engine.buildings.projects.BuildingProject;
+import game.engine.buildings.projects.Progress;
+import game.engine.colonist.ActionManager;
+import game.engine.event.events.BuildingCompleteEvent;
+import game.engine.event.GameEvent;
+import game.engine.event.GameEventType;
+
+/**
+ * Work on a building project at its site, one unit of work per tick, until it's finished.
+ * Stops early if the builder isn't on the site or the project is no longer being built.
+ * The builder that finishes the work completes the project and has the building placed.
+ */
+public class ConstructAction extends MicroAction {
+    private final BuildingProject project;
+    private final EngineeringHub hub;
+
+    public ConstructAction(ActionManager colonist, BuildingProject project, EngineeringHub hub) {
+        super("Construct " + project.getName(), colonist);
+        this.project = project;
+        this.hub = hub;
+    }
+
+    @Override
+    public boolean execute() {
+        if (project.getProgress() != Progress.BUILDING) return true;
+        if (!colonistam.getCurrentTile().same(project.getTargetTile().getCoords())) return true;
+
+        colonist.modEnergy(-1);
+        boolean done = project.doWork();
+        setName("Construct " + project.getName() + " (" + project.getWorkProgress() + "%)");
+        if (!done) return false;
+
+        if (!project.isCompleted()) {
+            if (hub != null) hub.completeProject(project);
+            else project.setProgress(Progress.DONE);
+            colonistam.getEventBus().fire(new GameEvent<>(GameEventType.BUILDING_COMPLETE,
+                    new BuildingCompleteEvent(project)));
+        }
+        return true;
+    }
+}

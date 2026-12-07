@@ -22,31 +22,31 @@ The starting game is a 35 × 25 map with a Farm, Lumber Mill, Mine, Engineering 
 
 ## Source layout
 
-All code sits under `src/Game`, about 11,300 lines of Java in two top-level packages: `Engine` (the simulation) and `Windows` (the Swing UI). `GameLauncher` builds a `Game` and opens the window.
+All code sits under `src/game`, about 11,300 lines of Java in two top-level packages: `engine` (the simulation) and `windows` (the Swing UI). `GameLauncher` builds a `Game` and opens the window.
 
 | Package | Responsibility | Key classes |
 | --- | --- | --- |
-| `Game` | Entry point | `GameLauncher` |
-| `Engine` | Root of the simulation: owns the map, colony, clock and event bus | `Game`, `Colony` |
-| `Engine.Time` | Clock, scheduling of timed objects, parallel tick grouping | `GameClock`, `TickScheduler`, `ConflictGraph`, `GameTime`, `Tickable`, `TickListener` |
-| `Engine.Event` | Event bus and the handlers that change the real world | `GameEventBus`, `EventManager`, `GameEventType`, event records |
-| `Engine.Map` | The real map and each colonist's remembered map | `GameMap`, `MemoryMap`, `SearchTile` |
-| `Engine.Map.Tiles` | Tile kinds and snapshots of what a colonist saw | `Tile`, `MemoryTile`, `FogTile`, `BuildingSnapshot`, `EnviroSnapshot`, `Coords` |
-| `Engine.Colonist` | The colonist, its body on the map and its decision-maker | `Colonist`, `ColonistAvatar`, `ActionManager`, `ColonistStatus`, `Pregnancy`, `ColonistGen` |
-| `Engine.Colonist.Memory` | Memory, field of view, searches and to-do reminders | `ColonistMemory`, `FOVCalculator`, `MineMemory`, `ToDo`, `Search*` |
-| `Engine.Colonist.Career` | Professions and jobs | `Profession`, `ProfessionRegistry`, `Farmer`, `Builder`, `Woodcutter`, `Miner`, `TribeLeader`, `Job` |
-| `Engine.Colonist.Personality` | Traits and preset personalities | `Personality`, `PersonalityTraits`, `PersonalityFactory` |
-| `Engine.Actions` | Everything a colonist or the colony can do | `ActionQueue`, `QueuedAction`, macro, micro, work and interaction actions |
-| `Engine.Buildings` | Buildings, plant incubators and construction projects | `Building`, `Workplace`, `Dwelling`, `StorageFacility`, `Farm`, `EngineeringHub`, `BuildingProject`, `PlantIncubater` |
-| `Engine.Environment` | Trees and other map objects | `EnviroObject`, `Tree`, `OakTree`, `BirchTree`, `GrowingTree` |
-| `Engine.Mine` | The invisible 3D mine | `MineMap`, `MineTile`, `CaveTile`, `MineTileGen` |
-| `Engine.Inventory` | Items, stacks, inventories and deliveries | `Item`, `ItemStack`, `Inventory`, `Delivery`, `ColonyInvMap`, `Resources` |
-| `Engine.Relationships` | Colonist-to-colonist relationships | `Relationship`, `RelationshipSet`, `RelationshipManager`, `RelationshipType` |
-| `Engine.Government` | Leadership and government types | `ColonyLeadership`, `Government`, `TribalGovernment`, `Anarchy` |
-| `Engine.Modes` | Global UI modes | `BuildMode` |
-| `Windows` | Swing UI: main window, map, colonist list, relationships, tile and building panels | `GameWindow`, `MapPanel`, `ColonistsWindow`, `RelationshipPanel`, `TileWindow`, `BuildingPanels.*` |
+| `game` | Entry point | `GameLauncher` |
+| `engine` | Root of the simulation: owns the map, colony, clock and event bus | `Game`, `Colony` |
+| `engine.time` | Clock, scheduling of timed objects, parallel tick grouping | `GameClock`, `TickScheduler`, `ConflictGraph`, `GameTime`, `Tickable`, `TickListener` |
+| `engine.event` | Event bus and the handlers that change the real world; the event records are in `events` | `GameEventBus`, `EventManager`, `GameEventType`, event records |
+| `engine.map` | The real map and each colonist's remembered map | `GameMap`, `MemoryMap`, `SearchTile` |
+| `engine.map.tiles` | Tile kinds and snapshots of what a colonist saw | `Tile`, `MemoryTile`, `FogTile`, `BuildingSnapshot`, `EnviroSnapshot`, `Coords` |
+| `engine.colonist` | The colonist, its body on the map and its decision-maker | `Colonist`, `ColonistAvatar`, `ActionManager`, `ColonistStatus`, `Pregnancy`, `ColonistGen` |
+| `engine.colonist.memory` | Memory, field of view, searches and to-do reminders | `ColonistMemory`, `FOVCalculator`, `MineMemory`, `ToDo`, `Search*` |
+| `engine.colonist.career` | Professions and jobs | `Profession`, `ProfessionRegistry`, `Farmer`, `Builder`, `Woodcutter`, `Miner`, `TribeLeader`, `Job` |
+| `engine.colonist.personality` | Traits and preset personalities | `Personality`, `PersonalityTraits`, `PersonalityFactory` |
+| `engine.actions` | Everything a colonist or the colony can do | `ActionQueue`, `QueuedAction`, macro, micro, work and interaction actions |
+| `engine.buildings` | Base building classes, the build menu and construction projects (`projects`); concrete buildings in `workplaces` (Farm, Mine, Lumber Mill, Engineering Hub, Tribe Centre, plant incubators), `dwelling` (House), `recreation` (Cafe, Park) and `misc` (Storage) | `Building`, `Workplace`, `Dwelling`, `StorageFacility`, `Farm`, `EngineeringHub`, `BuildingProject`, `PlantIncubater` |
+| `engine.environment` | Trees and other map objects | `EnviroObject`, `Tree`, `OakTree`, `BirchTree`, `GrowingTree` |
+| `engine.mine` | The invisible 3D mine | `MineMap`, `MineTile`, `CaveTile`, `MineTileGen` |
+| `engine.inventory` | Items, stacks, inventories and deliveries | `Item`, `ItemStack`, `Inventory`, `Delivery`, `ColonyInvMap`, `Resources` |
+| `engine.relationships` | Colonist-to-colonist relationships | `Relationship`, `RelationshipSet`, `RelationshipManager`, `RelationshipType` |
+| `engine.government` | Leadership and government types | `ColonyLeadership`, `Government`, `TribalGovernment`, `Anarchy` |
+| `engine.modes` | Global UI modes | `BuildMode` |
+| `windows` | Swing UI: main window, map, colonist list, relationships, tile and building panels | `GameWindow`, `MapPanel`, `ColonistsWindow`, `RelationshipPanel`, `TileWindow`, `buildingPanels.*` |
 
-Design docs are in `docs/`: this overview, `COLONIST_ACTIONS.md`, `BUILDING_SYSTEM.md`, `LUMBER_SYSTEM.md` and `MINING_SYSTEM.md`. Older design notes sit next to the code as plain-text files, for example `Actions/Macro vs Micro Actions` and `Map/MemoryMaps`.
+Design docs are in `docs/`: this overview, `COLONIST_ACTIONS.md`, `BUILDING_SYSTEM.md`, `LUMBER_SYSTEM.md` and `MINING_SYSTEM.md`. Older design notes sit next to the code as plain-text files, for example `actions/Macro vs Micro Actions` and `map/MemoryMaps`.
 
 ## Architecture
 
@@ -155,7 +155,7 @@ The annotations show a codebase mid-refactor toward macro/micro actions and memo
 **Planned or in progress, per the annotations**
 
 - **Map access overhaul.** `Map/MASSIVE OVERHAUL…` asks for colonists to stop touching the real map directly. Movement, vision, tree and mine changes now go through the event bus; the note weighs that against one event that hands each colonist its 3 × 3 interactable tiles, which `COLONIST_OBSERVE` now does.
-- **Movement rework.** `Actions/Queue/Rework destination` describes a `MoveManager` with a path queue. The later `Macro vs Micro Actions` note expects macros to make it obsolete; `MoveManager` is still in the source.
+- **Movement rework.** `actions/queue/Rework destination` describes a `MoveManager` with a path queue. The later `Macro vs Micro Actions` note expects macros to make it obsolete; `MoveManager` is still in the source.
 - **Search as an inverted delivery.** `Map/Search Tile` describes a `SearchTile` as an imaginary destination for "I know what, not where" jobs. `Search deliver macros` describes `FetchAction` wrapping search and delivery so origin and destination stay in one place.
 - **Smarter colony inventory.** `ColonyInvMap` has a TODO to index resources by building, so colonists know where to look first.
 - **Future features.** Mine tile types with guaranteed drops, miner skill and tools, world generation to replace hard-coded tree placement, rock objects for mining, and the unbuilt government types.

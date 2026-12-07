@@ -1,0 +1,23 @@
+package game.engine.event;
+
+public enum GameEventType {
+    RESOURCE_PRODUCED,
+    COLONIST_DAMAGED,
+    COLONIST_HUNGRY,
+    SCHEDULE_TICKABLE,
+
+    COLONIST_MOVE,
+
+    COLONIST_CASTRAY,
+    COLONIST_OBSERVE,
+
+    TILE_NEIGHBOURS,
+
+    BUILDING_COMPLETE,
+
+    ENVIRO_DAMAGE,
+
+    MINE_DAMAGE,
+    MINE_OBSERVE
+
+}

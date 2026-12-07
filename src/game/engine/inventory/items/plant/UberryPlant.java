@@ -1,0 +1,33 @@
+package game.engine.inventory.items.plant;
+
+import game.engine.inventory.items.consumable.food.Utopiberry;
+import game.engine.inventory.items.ItemStack;
+import game.engine.inventory.items.seed.UberrySeed;
+
+import java.util.List;
+
+public class UberryPlant extends Plant {
+    /*
+    168
+     */
+    public UberryPlant() {
+        super("UtopiBerry Bush", 5,60, 600,24);
+
+    }
+
+    @Override
+    protected void onBeginGrowth() {
+
+    }
+
+
+
+
+    @Override
+    public List<ItemStack> getHarvestYield() {
+        return List.of(
+                new ItemStack(new Utopiberry(), 5),
+                new ItemStack(new UberrySeed(), 2)
+        );
+    }
+}
