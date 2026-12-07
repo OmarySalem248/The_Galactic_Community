@@ -19,20 +19,27 @@ public class HarvestAction extends MicroAction {
         this.farm = farm;
     }
 
-    /** True if the whole yield fits in the farm inventory right now. */
-    public static boolean fits(PlantIncubater inc, Farm farm) {
+    /** Total weight of the incubator's harvest yield. */
+    public static float yieldWeight(PlantIncubater inc) {
         float total = 0;
         for (ItemStack s : inc.getPlant().getHarvestYield()) {
             total += s.getItem().getWeight() * s.getQuantity();
         }
+        return total;
+    }
+
+    /** True if the whole yield fits in the farm inventory right now. */
+    public static boolean fits(PlantIncubater inc, Farm farm) {
         Inventory inv = farm.getInv();
-        return total <= inv.getMaxWeight() - inv.getCurrentWeight();
+        return yieldWeight(inc) <= inv.getMaxWeight() - inv.getCurrentWeight();
     }
 
     @Override
     public boolean execute() {
         if (inc.getPlant() == null) { inc.setHarvSched(false); return true; }
-        if (!fits(inc, farm)) return true;
+        // No room any more (another harvest filled the farm first): un-schedule so FarmAction
+        // queues it again once there is space. Leaving harvSched set would strand the plant forever.
+        if (!fits(inc, farm)) { inc.setHarvSched(false); return true; }
         colonist.modEnergy(-1);
         for (ItemStack stack : inc.getPlant().getHarvestYield()) {
             farm.getInv().add(stack.getItem(), stack.getQuantity());

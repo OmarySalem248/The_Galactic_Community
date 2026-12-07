@@ -93,12 +93,20 @@ public class FarmAction extends WorkAction {
         // Tend + harvest own incubators
         if (job.anyIncs()) {
             GameTime now = colonistam.getTime();
+            // Room left once this farmer's already-queued harvests land, so one pass doesn't
+            // queue more harvests than the farm inventory can take
+            float room = farm.getInv().getMaxWeight() - farm.getInv().getCurrentWeight();
+            for (PlantIncubater inc : job.getIncs()) {
+                if (inc.isHarvSched() && !inc.isEmpty()) room -= HarvestAction.yieldWeight(inc);
+            }
             for (PlantIncubater inc : job.getIncs()) {
                 if (!inc.isTendSched() && !inc.isEmpty() && inc.needsTending(now)) {
                     inc.setTendSched(true);
                     queueAction(new QueuedAction(new TendAction(colonistam, inc), 100, true, true));
                 }
-                if (!inc.isHarvSched() && !inc.isEmpty() && inc.canHarvest() && HarvestAction.fits(inc, farm)) {
+                if (!inc.isHarvSched() && !inc.isEmpty() && inc.canHarvest()
+                        && HarvestAction.yieldWeight(inc) <= room) {
+                    room -= HarvestAction.yieldWeight(inc);
                     inc.setHarvSched(true);
                     queueAction(new QueuedAction(new HarvestAction(colonistam, inc, farm), 100, true, true));
                 }
