@@ -4,13 +4,17 @@ Utopia: a text-based colony simulation in Java (Swing UI). All code is under `sr
 
 ## Build and run
 
-The code needs **JDK 25 or newer**: it uses statements before `super(...)` in constructors (flexible constructor bodies). The IntelliJ project is set to JDK 26. There is no Maven or Gradle build.
+The code needs **JDK 25 or newer**: it uses statements before `super(...)` in constructors (flexible constructor bodies). The IntelliJ project is set to JDK 26. The build is Maven (`pom.xml`): sources are in `src`, tests in `test`.
+
+```bash
+mvn verify                  # compile, run tests (including a 7-day headless soak test), build target/utopia.jar
+java -jar target/utopia.jar
+```
+
+Without Maven:
 
 ```bash
 find src -name "*.java" > /tmp/srcs.txt && javac -d out @/tmp/srcs.txt
-```
-
-```bash
 java -cp out Game.GameLauncher
 ```
 

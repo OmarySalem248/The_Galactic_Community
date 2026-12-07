@@ -1,1 +1,69 @@
-Test based colony simmulation that is run by GameLauncher.java
+# Utopia
+
+[![CI](https://github.com/OmarySalem248/The_Galactic_Community/actions/workflows/ci.yml/badge.svg)](https://github.com/OmarySalem248/The_Galactic_Community/actions/workflows/ci.yml)
+
+A text-based colony simulation in Java. Colonists farm, build, cut wood and mine. Each one makes its own decisions from what it has seen, and their ticks run in parallel.
+
+<!-- TODO: add a screenshot or GIF, e.g. docs/images/screenshot.png -->
+<!-- ![Utopia screenshot](docs/images/screenshot.png) -->
+
+## About
+
+<!-- TODO: in your own words: what the game is, why you built it, and what you are aiming for. -->
+
+## Features
+
+<!-- TODO: edit or extend this list -->
+- **Farming:** planting, tending and harvesting crops in farms and incubators.
+- **Building:** a build mode, an Engineering Hub and building projects that colonists construct.
+- **Woodcutting and mining:** gathering lumber and digging through an underground mine map.
+- **Colonist lives:** needs (hunger, sleep), jobs, relationships, families and pregnancy.
+
+## Engineering highlights
+
+<!-- TODO: expand each point in your own words; these make good interview talking points -->
+- **Parallel colonist ticks.** Every tick, a `ConflictGraph` groups colonists that could touch the same tile or building. Each group runs on its own thread, and the colonists inside a group run in order. That avoids locking everything while still preventing races.
+- **Per-colonist memory and fog of war.** Each colonist acts on its own `MemoryMap`, built from its field of view, rather than on the real world map. Colonists can therefore be wrong about the world.
+- **Action system.** Macro actions such as "farm" or "deliver" break down into micro actions such as move, pick up or harvest, queued per colonist by its `ActionManager`.
+- **Event bus.** Colonists and systems communicate through events instead of calling each other directly.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design.
+
+## Running it
+
+You need **JDK 25 or newer**. The code uses statements before `super(...)` in constructors.
+
+Download `utopia.jar` from the latest release or CI run and start it:
+
+```bash
+java -jar utopia.jar
+```
+
+Or build it from source with Maven:
+
+```bash
+mvn verify                  # compiles, runs the tests, builds target/utopia.jar
+java -jar target/utopia.jar
+```
+
+<!-- TODO: add controls and how to play -->
+
+## Tests
+
+`mvn test` runs:
+- unit tests for the inventory and the conflict graph, including a concurrent read/write test;
+- a soak test that runs the game headless for a week of in-game time and fails on any exception.
+
+CI runs these on every push.
+
+## Design docs
+
+- [Architecture overview](docs/ARCHITECTURE.md)
+- [Colonist actions](docs/COLONIST_ACTIONS.md)
+- [Building system](docs/BUILDING_SYSTEM.md)
+- [Lumber system](docs/LUMBER_SYSTEM.md)
+- [Mining system](docs/MINING_SYSTEM.md)
+
+## Roadmap
+
+<!-- TODO: what is next, e.g. the leadership and government rework -->
