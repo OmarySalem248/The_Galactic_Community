@@ -78,7 +78,7 @@ Click on the buildings and explore for yourself :)
 
 Food comes from the Farm, which grows plants in **incubators**. A farmer only looks after the incubators assigned to them.
 
-1. **Make someone a farmer.** In the colonist panel, set their **Profession** to Farmer and their **Assigned Building** to the Farm. A farm takes two farmers.
+1. **Make someone a farmer.** In the colonist panel, set their **Profession** to Farmer and their **Assigned Building** to the Farm. A farm takes two farmers. (Assigning is done on loading for default utopians, you may change professions freely)
 2. **Assign incubators.** Click the Farm on the map. Each incubator slot has a dropdown: pick a farmer for it, or set it back to **Unassigned**.
 3. **Watch them work.** During work hours each farmer:
    - plants a seed from the farm's inventory into a free incubator. If there are no seeds anywhere, they search storage for more;
