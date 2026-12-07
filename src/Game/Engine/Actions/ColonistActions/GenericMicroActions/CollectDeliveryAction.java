@@ -56,7 +56,7 @@ public class CollectDeliveryAction extends MicroAction {
                 stack = search.bestMatch(target);
             }
         }else{
-            for(ItemStack loopstack: target.getStacks()){
+            for(ItemStack loopstack: target.stacksCopy()){
                 if(loopstack.getItem().getType() == type && !loopstack.isEmpty()){
                     stack = loopstack;
                     break;

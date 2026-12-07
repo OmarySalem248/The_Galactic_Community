@@ -54,10 +54,6 @@ public class MemoryMap extends GameMap {
         MemoryTile updating =  (MemoryTile) grid[realTile.row][realTile.col];
         if (realTile.hasBuilding()) {
             Building b = realTile.getBuilding();
-            Inventory inventorycopy = new Inventory();
-            for(ItemStack stack: b.getInv().getStacks()){
-                inventorycopy.add(stack.getItem(),stack.getQuantity());
-            }
             BuildingSnapshot snapshot = new BuildingSnapshot(b.getName(), b.getBType(), b.getId(),  b.getRealCoords(), tick);
             updating.setSnap(snapshot);
             if(existing.getClass() == FogTile.class) {

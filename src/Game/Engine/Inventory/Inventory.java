@@ -51,7 +51,7 @@ public class Inventory {
     // -------------------------------------------------------------------------
 
     /** Add items — returns how many were actually added (may be limited by weight). */
-    public int add(Item item, int quantity) {
+    public synchronized int add(Item item, int quantity) {
         float weightPerItem = item.getWeight();
         int canFit = (int) ((maxWeight - currentWeight) / weightPerItem);
         int toAdd  = Math.min(quantity, canFit);
@@ -68,7 +68,7 @@ public class Inventory {
     }
 
     /** Remove items — returns true if successful. */
-    public boolean remove(Item item, int quantity) {
+    public synchronized boolean remove(Item item, int quantity) {
         Optional<ItemStack> existing = find(item);
         if (existing.isEmpty()) return false;
         ItemStack stack = existing.get();
@@ -86,7 +86,7 @@ public class Inventory {
      * otherwise the inventory's weight never goes down and it eventually refuses all adds.
      * @return how many were actually taken
      */
-    public int take(ItemStack stack, int quantity) {
+    public synchronized int take(ItemStack stack, int quantity) {
         if (!stacks.contains(stack)) return 0;
         int taken = Math.min(Math.max(quantity, 0), stack.getQuantity());
         if (taken > 0) {
@@ -103,34 +103,34 @@ public class Inventory {
         return Math.max(0, (int) ((maxWeight - currentWeight) / item.getWeight()));
     }
 
-    public boolean hasItem(Item item, int quantity) {
+    public synchronized boolean hasItem(Item item, int quantity) {
         return find(item).map(s -> s.getQuantity() >= quantity).orElse(false);
     }
 
-    public boolean hasType(ItemType type) {
+    public synchronized boolean hasType(ItemType type) {
         return stacks.stream().anyMatch(s -> s.getItem().getType() == type && !s.isEmpty());
     }
-    public boolean hasClass(Class<? extends Item> itemclass) {
+    public synchronized boolean hasClass(Class<? extends Item> itemclass) {
         return stacks.stream().anyMatch(s -> s.getItem().getClass() == itemclass && !s.isEmpty());
     }
 
-    public List<ItemStack> getByType(ItemType type) {
+    public synchronized List<ItemStack> getByType(ItemType type) {
         return stacks.stream()
                 .filter(s -> s.getItem().getType() == type && !s.isEmpty())
                 .toList();
     }
 
-    public boolean hasAny(Class<?> itemClass) {
+    public synchronized boolean hasAny(Class<?> itemClass) {
         return stacks.stream().anyMatch(s -> itemClass.isInstance(s.getItem()) && !s.isEmpty());
     }
-    public boolean hasItem(Class<? extends Item> itemClass, int quantity) {
+    public synchronized boolean hasItem(Class<? extends Item> itemClass, int quantity) {
         return stacks.stream()
                 .filter(s -> s.getItem().getClass() == itemClass)
                 .mapToInt(ItemStack::getQuantity)
                 .sum() >= quantity;
     }
 
-    public List<ItemStack> getByClass(Class<? extends Item> itemClass) {
+    public synchronized List<ItemStack> getByClass(Class<? extends Item> itemClass) {
         return stacks.stream()
                 .filter(s -> s.getItem().getClass() == itemClass)
                 .toList();
@@ -169,6 +169,8 @@ public class Inventory {
     // -------------------------------------------------------------------------
 
     public List<ItemStack> getStacks()  { return stacks; }
+    /** Copy of the stack list, safe to iterate while other colonist threads add/remove. */
+    public synchronized List<ItemStack> stacksCopy() { return new ArrayList<>(stacks); }
     public float getCurrentWeight()     { return currentWeight; }
     public float getMaxWeight()         { return maxWeight; }
     public boolean isFull()             { return currentWeight >= maxWeight; }
@@ -189,9 +191,9 @@ public class Inventory {
 
     }
 
-    public Inventory snapshot() {
-        Inventory inventorycopy = new Inventory();
-        for(ItemStack stack: getStacks()){
+    public synchronized Inventory snapshot() {
+        Inventory inventorycopy = new Inventory(maxWeight); // a weightless copy rejects every add
+        for(ItemStack stack: stacks){
             inventorycopy.add(stack.getItem(),stack.getQuantity());
         }
         return inventorycopy;

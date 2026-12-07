@@ -15,43 +15,36 @@ import java.util.*;
 public class ConflictGraph {
 
     private final List<List<ColonistAvatar>> groups = new ArrayList<>();
-    private final Map<ColonistAvatar, Integer> groupIndex = new HashMap<>();
 
     // Maps conflict keys (tiles, buildings) to the group that already claimed them
-    private final Map<Object, Integer> keyToGroup = new HashMap<>();
+    private final Map<Object, List<ColonistAvatar>> keyToGroup = new HashMap<>();
 
     public ConflictGraph(List<ColonistAvatar> avatars) {
         build(avatars);
     }
 
     private void build(List<ColonistAvatar> avatars) {
+        Map<ColonistAvatar, List<ColonistAvatar>> avatarGroup = new LinkedHashMap<>();
         for (ColonistAvatar avatar : avatars) {
-
             Set<Object> keys = getConflictKeys(avatar);
-            // Find if any of this avatar's conflict keys already belong to a group
-            int existingGroup = keys.stream()
-                    .map(keyToGroup::get)
-                    .filter(Objects::nonNull)
-                    .findFirst()
-                    .orElse(-1);
-
-            int groupIdx;
-            if (existingGroup == -1) {
-                // No conflicts with any existing group — start a new one
-                groupIdx = groups.size();
-                groups.add(new ArrayList<>());
-            } else {
-                groupIdx = existingGroup;
-            }
-
-            groups.get(groupIdx).add(avatar);
-            groupIndex.put(avatar, groupIdx);
-
-            // Register all this avatar's conflict keys to this group
-            // so future avatars with matching keys join the same group
+            List<ColonistAvatar> group = new ArrayList<>();
+            // Merge every group this avatar shares a key with: it can bridge two groups that were separate so far
             for (Object key : keys) {
-                keyToGroup.put(key, groupIdx);
+                List<ColonistAvatar> other = keyToGroup.get(key);
+                if (other == null || other == group) continue;
+                for (ColonistAvatar member : other) {
+                    group.add(member);
+                    avatarGroup.put(member, group);
+                    for (Object k : getConflictKeys(member)) keyToGroup.put(k, group);
+                }
             }
+            group.add(avatar);
+            avatarGroup.put(avatar, group);
+            for (Object key : keys) keyToGroup.put(key, group);
+        }
+        Set<List<ColonistAvatar>> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (List<ColonistAvatar> g : avatarGroup.values()) {
+            if (seen.add(g)) groups.add(g);
         }
     }
 

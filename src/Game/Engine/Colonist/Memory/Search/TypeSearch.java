@@ -41,7 +41,7 @@ public class TypeSearch extends Search {
 
     @Override
     public boolean invMatches(Inventory inv) {
-        for(ItemStack stack: inv.getStacks()){
+        for(ItemStack stack: inv.stacksCopy()){
             if(stack.getItem().getType() == type){
                 return true;
             }
@@ -51,7 +51,7 @@ public class TypeSearch extends Search {
 
     @Override
     public ItemStack bestMatch(Inventory inv){
-        for(ItemStack stack: inv.getStacks()){
+        for(ItemStack stack: inv.stacksCopy()){
             if(stack.getItem().getType() == type){
                 return stack;
             }
