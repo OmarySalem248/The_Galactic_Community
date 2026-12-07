@@ -1,6 +1,6 @@
 # Utopia
 
-[![CI](https://github.com/OmarySalem248/The_Galactic_Community/actions/workflows/ci.yml/badge.svg)](https://github.com/OmarySalem248/The_Galactic_Community/actions/workflows/ci.yml)
+[![CI](https://github.com/OmarySalem248/Utopia/actions/workflows/ci.yml/badge.svg)](https://github.com/OmarySalem248/Utopia/actions/workflows/ci.yml)
 
 A text-based colony simulation in Java. Colonists farm, build, cut wood and mine. Each one makes its own decisions from what it has seen, and their ticks run in parallel.
 
