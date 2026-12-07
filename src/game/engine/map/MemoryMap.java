@@ -46,30 +46,29 @@ public class MemoryMap extends GameMap {
         ensureCapacity(realTile.col, realTile.row);
 
         Tile existing = grid[realTile.row][realTile.col];
+        // Read what was remembered before overwriting it: 'existing' and 'updating' are the same
+        // object for a known tile, so checking afterwards would always see the new snapshot
+        BuildingSnapshot oldSnap = existing instanceof MemoryTile known ? known.getSnap() : null;
         if (existing instanceof MemoryTile mt) {
             mt.update(realTile, tick);
         } else {
             grid[realTile.row][realTile.col] = new MemoryTile(realTile, tick);
         }
         MemoryTile updating =  (MemoryTile) grid[realTile.row][realTile.col];
-        if (realTile.hasBuilding()) {
-            Building b = realTile.getBuilding();
-            BuildingSnapshot snapshot = new BuildingSnapshot(b.getName(), b.getBType(), b.getId(),  b.getRealCoords(), tick);
-            updating.setSnap(snapshot);
-            if(existing.getClass() == FogTile.class) {
-                logSnap(snapshot);
-            }else if (((MemoryTile) existing).getSnap() == null || ((MemoryTile) existing).getSnap().id() != realTile.getBuilding().getId() ){
-                removeSnap(((MemoryTile) existing).getSnap());
+        Building b = realTile.getBuilding(); // read once: another thread can place one
+        if (b != null) {
+            if (oldSnap != null && oldSnap.id() == b.getId()) {
+                updating.setSnap(oldSnap); // same building: keep its remembered inventory
+            } else {
+                BuildingSnapshot snapshot = new BuildingSnapshot(b.getName(), b.getBType(), b.getId(), b.getRealCoords(), tick);
+                updating.setSnap(snapshot);
+                if (oldSnap != null) removeSnap(oldSnap);
                 logSnap(snapshot);
             }
-
-
         }
         else{
             updating.setSnap(null);
-            if (existing instanceof MemoryTile mt && mt.getSnap() != null) {
-                removeSnap(mt.getSnap());
-            }
+            if (oldSnap != null) removeSnap(oldSnap);
         }
 
         observeEnviro(updating, realTile, tick);
@@ -312,6 +311,24 @@ public class MemoryMap extends GameMap {
     public boolean isFog(int col, int row) {
         Tile t = grid[row][col];
         return t == null || t instanceof FogTile;
+    }
+
+    /** Closest remembered building of any of these types (Manhattan from {@code from}), or null. */
+    public synchronized BuildingSnapshot nearestBuilding(Set<BuildingType> types, Coords from) {
+        BuildingSnapshot best = null;
+        int bestDist = Integer.MAX_VALUE;
+        for (BuildingType type : types) {
+            Map<Integer, BuildingSnapshot> ofType = snaps.get(type);
+            if (ofType == null) continue;
+            for (BuildingSnapshot s : ofType.values()) {
+                int d = manhattan(from, s.coords());
+                if (d < bestDist) {
+                    best = s;
+                    bestDist = d;
+                }
+            }
+        }
+        return best;
     }
 
     public Map<BuildingType,Map<Integer, BuildingSnapshot>>  getSnaps() {

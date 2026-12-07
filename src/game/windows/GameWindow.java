@@ -18,6 +18,8 @@ public class GameWindow {
     private boolean autoRunning = false;
     private Timer autoTurnTimer;
     private final JButton autoRunButton;
+    private final JToggleButton speedX2;
+    private final JToggleButton speedX5;
     private MapPanel mapPanel;
 
     public GameWindow(Game game) {
@@ -85,6 +87,20 @@ public class GameWindow {
         autoRunButton.addActionListener(e -> toggleAutoRun());
         bottomPanel.add(nextTurnBtn);
         bottomPanel.add(autoRunButton);
+
+        // Speed toggles: one at a time, each a multiple of the base tick rate; click again for x1
+        speedX2 = new JToggleButton("x2");
+        speedX5 = new JToggleButton("x5");
+        speedX2.addActionListener(e -> {
+            if (speedX2.isSelected()) speedX5.setSelected(false);
+            applySpeed();
+        });
+        speedX5.addActionListener(e -> {
+            if (speedX5.isSelected()) speedX2.setSelected(false);
+            applySpeed();
+        });
+        bottomPanel.add(speedX2);
+        bottomPanel.add(speedX5);
         frame.add(bottomPanel, BorderLayout.SOUTH);
 
         updateGameStats();
@@ -94,6 +110,11 @@ public class GameWindow {
     public ColonistsWindow getColonistWindow() { return colonistWindow; }
 
     public void repaintMap() { mapPanel.repaint(); }
+
+    private void applySpeed() {
+        int multiplier = speedX5.isSelected() ? 5 : speedX2.isSelected() ? 2 : 1;
+        game.getClock().setSpeedMultiplier(multiplier);
+    }
 
     private void toggleAutoRun() {
         GameClock clock = game.getClock();

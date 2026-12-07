@@ -52,6 +52,16 @@ public class GameClock {
         this.timer = new Timer(TICK_MS, e -> tick());
     }
 
+    /**
+     * Run at {@code multiplier} times the base speed (1 = base). Always derived from TICK_MS, so
+     * changing TICK_MS rescales every speed button; rounded to whole ms, the Swing Timer's resolution.
+     */
+    public void setSpeedMultiplier(int multiplier) {
+        int delay = (int) Math.max(1, Math.round(TICK_MS / (double) Math.max(1, multiplier)));
+        timer.setDelay(delay);
+        timer.setInitialDelay(delay);
+    }
+
     public void start()    { timer.start(); }
     public void stop()     { timer.stop();  }
     public boolean isRunning() { return timer.isRunning(); }

@@ -9,6 +9,7 @@ public class PersonalityFactory {
         Map<PersonalityTraits, Integer> traits = new EnumMap<>(PersonalityTraits.class);
         traits.put(PersonalityTraits.FRIENDLINESS, 70);
         traits.put(PersonalityTraits.HUMOUR, 50);
+        // traits.put(PersonalityTraits.EXTROVERSION, ); // TODO author: set by hand (unset = 0)
         return new Personality(traits);
     }
     public static Personality player() {
@@ -22,6 +23,7 @@ public class PersonalityFactory {
         traits.put(PersonalityTraits.INFLUENCE, 70);
         traits.put(PersonalityTraits.HUMOUR, 50);
         traits.put(PersonalityTraits.FRIENDLINESS, -30);
+        // traits.put(PersonalityTraits.EXTROVERSION, ); // TODO author: set by hand (unset = 0)
         return new Personality(traits);
     }
     public static Personality futureHaremOwner(){
@@ -67,6 +69,7 @@ public class PersonalityFactory {
         traits.put(PersonalityTraits.FRIENDLINESS, -20);
         traits.put(PersonalityTraits.ROMANCE, 30);
         traits.put(PersonalityTraits.SEDUCTION, 20);
+        // traits.put(PersonalityTraits.EXTROVERSION, ); // TODO author: set by hand (unset = 0)
         return new Personality(traits);
     }
     public static Personality turd(){

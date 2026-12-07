@@ -33,20 +33,26 @@ Every tick, a colonist's `ActionManager` picks what matters and ticks its queue.
 | MoveAction (home) | 10 | no | yes |
 | WorkAction | 5 | yes | no |
 | ConsumeAction | 5 | yes | no |
-| ChitChatAction | 3 | yes | yes |
+| RecreationAction | 4 | no | yes |
+| ChitChatAction / CoworkerInteract | 3 | yes | yes |
 | Search / Store / Tend (micro queue) | 100 | yes | yes |
 | Move (micro queue) | 10-30 | mixed | yes |
 | Collect / Deposit | 30 | yes | no |
 
 ## `evaluatePriorities()`, in order
 
-1. **Sleep:** at home with energy under 1000 (and not already rested enough for work) → queue SleepAction and stop evaluating. SleepAction wakes the colonist at 900+ energy with work due, or at 1000.
-2. **Early leave:** during the shift, if the WorkAction says `hasNothingLeftToDo()` → `setReminder()`, set `workDone`, go home.
-3. **Shift over:** outside work hours, once `canStopNow()` → `setReminder()` (sets `workDone` if it returns true), complete the work, go home.
+0. **Leave recreation:** tired (energy under 400 + 2 x age) → end RecreationAction and go home; work due → end it.
+1. **Sleep:** at home with energy under 1000 (and not already rested enough for work, and not setting out for recreation) → queue SleepAction and stop evaluating. SleepAction wakes the colonist at 900+ energy with work due, or at 1000.
+2. **Early leave:** during the shift, if the WorkAction says `hasNothingLeftToDo()` → `setReminder()`, set `workDone`, go home if tired.
+3. **Shift over:** outside work hours, once `canStopNow()` → `setReminder()` (sets `workDone` if it returns true), complete the work, go home if tired.
 4. **Work:** in work hours, with no WorkAction queued and `!workDone` → build one from `profession.getWorkAction()` by reflection and queue it.
 5. **Hunger:** hunger over 40 and food in the personal inventory → queue a ConsumeAction.
-6. **Social:** every even hour, a chat with someone on a nearby tile in the same building (or both outdoors).
+6. **Recreation:** off duty and not wrapping up a shift. Tired → go home. Otherwise head for the nearest remembered Park or Cafe (RecreationAction); none remembered → record a failed search (6-hour cooldown) and go home.
+7. **Social:** every even hour, an interaction with someone on a nearby tile in the same building (or both outdoors): CoworkerInteract if both are in their shared workplace, otherwise ChitChatAction. Needs both social batteries above 0, unless they are spouses or family.
 
+## Social battery
+
+Max = 150 + EXTROVERSION (traits run -100 to 100, so 50 to 250). Starts full. Each interaction drains both participants by its `batteryCostPerTick()` every tick; being the only Utopian on your tile recharges +1 every 10 ticks, asleep or awake.
 ## The work lifecycle
 
 shift starts → queue WorkAction → work → nothing left / shift ends → `setReminder` → ToDo in memory → when due: `workDone = false`

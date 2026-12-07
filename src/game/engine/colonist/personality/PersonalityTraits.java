@@ -5,5 +5,6 @@ public enum PersonalityTraits {
     HUMOUR,
     INFLUENCE,
     ROMANCE,
-    SEDUCTION
+    SEDUCTION,
+    EXTROVERSION // sets the size of the social battery
 }

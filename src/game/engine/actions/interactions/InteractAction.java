@@ -32,11 +32,13 @@ public abstract class InteractAction  extends MacroAction {
      * conversation going (both used to start their own, doubling the effect). The reservation
      * simply expires after the duration, so an interaction cut short can't leave anyone stuck.
      * Safe across clock threads: neighbours on different threads may both try at once.
+     * Either one having an empty social battery stops it, unless they are close companions.
      * @return true if both were free and are now reserved
      */
     public boolean claim(long now) {
         synchronized (CLAIM_LOCK) {
             if (c1.isInteractingAt(now) || c2.isInteractingAt(now)) return false;
+            if (!c1.canInteractWith(c2) || !c2.canInteractWith(c1)) return false;
             c1.setInteractingUntil(now + duration);
             c2.setInteractingUntil(now + duration);
             return true;
@@ -56,6 +58,9 @@ public abstract class InteractAction  extends MacroAction {
     /** Called each tick — returns true when complete. */
     public boolean tick() {
         onTick();
+        int cost = batteryCostPerTick();
+        c1.drainSocialBattery(cost);
+        c2.drainSocialBattery(cost);
         ticksElapsed++;
         if (ticksElapsed >= duration) {
             onComplete();
@@ -63,6 +68,9 @@ public abstract class InteractAction  extends MacroAction {
         }
         return false;
     }
+
+    /** Social battery each participant loses per tick of this interaction. */
+    protected abstract int batteryCostPerTick();
 
     /** Partial effects applied each tick. */
     protected abstract void onTick();

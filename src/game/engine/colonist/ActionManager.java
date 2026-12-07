@@ -8,7 +8,13 @@ import game.engine.actions.colonistActions.workAction.WorkAction;
 import game.engine.event.events.ColonistObserveEvent;
 import game.engine.event.GameEvent;
 import game.engine.event.GameEventType;
+import game.engine.actions.colonistActions.genericMacroActions.RecreationAction;
 import game.engine.actions.interactions.ChitChatAction;
+import game.engine.actions.interactions.CoworkerInteract;
+import game.engine.actions.interactions.InteractAction;
+import game.engine.buildings.Recreation;
+import game.engine.colonist.memory.search.SearchResult;
+import game.engine.map.tiles.BuildingSnapshot;
 import game.engine.actions.queue.ActionQueue;
 import game.engine.actions.queue.QueuedAction;
 import game.engine.buildings.Building;
@@ -38,7 +44,13 @@ public class ActionManager {
     private static final int PRIORITY_SEARCH = 15;
     private static final int PRIORITY_MOVE   = 10;
     private static final int PRIORITY_WORK   = 5;
+    private static final int PRIORITY_RECREATION = 4;
     private static final int PRIORITY_SOCIAL = 3;
+
+    /** Ticks per +1 social battery while alone. TODO author: placeholder rate. */
+    private static final int BATTERY_RECHARGE_INTERVAL = 10;
+
+    private RecreationAction recreation = null;
 
     private boolean workDone = false;
     private GameTime mentaltime = null;
@@ -94,6 +106,11 @@ public class ActionManager {
             workDone = false;
         }
 
+        // Social battery recharges whenever nobody else shares our tile (asleep or not)
+        if (time.tick() % BATTERY_RECHARGE_INTERVAL == 0 && location.getColonists().size() <= 1) {
+            colonist.rechargeSocialBattery(1);
+        }
+
         if (!status().getIsAsleep()) {
             evaluatePriorities(time);
 
@@ -118,14 +135,22 @@ public class ActionManager {
     // Priority evaluation
     // -------------------------------------------------------------------------
     private void evaluatePriorities(GameTime time) {
+        boolean onDuty = status().getshouldWork() && !workDone;
 
+        // 0. Leave recreation when tired (home to sleep) or when work is due
+        if (recreation != null && !recreation.getComplete() && queue.isQueued(RecreationAction.class)
+                && (colonist.isTired() || onDuty)) {
+            recreation.setComplete(true);
+            if (colonist.isTired()) goHome();
+        }
 
         // 1. Sleep
         // Don't lie down if SleepAction would wake us straight away (rested enough + work to do),
         // otherwise a colonist at home sleeps/wakes every tick and never leaves for work.
+        // Nor while just setting out for recreation (energy is still under 1000 at the door).
         boolean restedForWork = colonist.getEnergy() >= 900 && status().getshouldWork() && !workDone;
         if (status().getatHome() && colonist.getEnergy() < 1000 && !restedForWork
-                && !queue.isQueued(SleepAction.class)) {
+                && !queue.isQueued(SleepAction.class) && !queue.isQueued(RecreationAction.class)) {
             Tile homeTile = getFirstTile(colonist.getDwelling());
             queue.add(new QueuedAction(
                     new SleepAction(this), Integer.MAX_VALUE, false, true));
@@ -140,7 +165,8 @@ public class ActionManager {
             if (currentWork != null && currentWork.hasNothingLeftToDo()) {
                 currentWork.setReminder(colonist.getAssignedBuilding());
                 workDone = true;
-                goHome();
+                // Not tired: the recreation step below decides where to go
+                if (colonist.isTired()) goHome();
             }
         }
 
@@ -152,7 +178,8 @@ public class ActionManager {
                 // other work simply resumes next shift.
                 if (currentWork.setReminder(colonist.getAssignedBuilding())) workDone = true;
                 currentWork.setComplete(true);
-                goHome();
+                // Not tired: the recreation step below decides where to go
+                if (colonist.isTired()) goHome();
             }
         }
 
@@ -176,9 +203,39 @@ public class ActionManager {
             }
         }
 
-        // 7. Social
+        // 7. Recreation: off duty, not tired, and not still wrapping up a shift
+        // (after an early leave the WorkAction stays queued, as it did when they walked home)
+        boolean wrappingUp = !workDone && queue.isQueued(WorkAction.class);
+        if (!onDuty && !wrappingUp && !queue.isQueued(RecreationAction.class)) {
+            if (colonist.isTired()) {
+                if (!status().getatHome()) goHome();
+            } else {
+                seekRecreation(time);
+            }
+        }
+
+        // 8. Social
         checkSocialOpportunities(time);
 
+    }
+
+    // -------------------------------------------------------------------------
+    // Recreation
+    // -------------------------------------------------------------------------
+    /** Head for the nearest remembered park or cafe; with none in memory, go home. */
+    private void seekRecreation(GameTime time) {
+        // Memory first, so a park or cafe spotted since a failed search is used straight away
+        BuildingSnapshot venue = getMemoryMap().nearestBuilding(Recreation.TYPES, getCurrentTile().getCoords());
+        if (venue == null) {
+            if (!memory.isRecreationOnCooldown(time.tick())) {
+                memory.recordRecreationSearch(SearchResult.FAILED, time.tick(), null);
+            }
+            if (!status().getatHome()) goHome();
+            return;
+        }
+        memory.recordRecreationSearch(SearchResult.SUCCESS, time.tick(), getMemoryMap().getTile(venue.coords()));
+        recreation = new RecreationAction(this, venue);
+        queue.add(new QueuedAction(recreation, PRIORITY_RECREATION, false, true));
     }
 
     // -------------------------------------------------------------------------
@@ -219,7 +276,13 @@ public class ActionManager {
             if (tile.getBuilding() != here) continue;
             for (ColonistAvatar other : tile.getColonists()) {
                 if (other == colonistav || other.getStatus().getIsAsleep()) continue;
-                ChitChatAction chat = new ChitChatAction(colonist, other.getColonist());
+                Colonist them = other.getColonist();
+                // Both in their shared workplace: talk shop instead of small talk
+                boolean coworkers = here != null && colonist.getAssignedBuilding() == here
+                        && them.getAssignedBuilding() == here;
+                InteractAction chat = coworkers
+                        ? new CoworkerInteract(colonist, them)
+                        : new ChitChatAction(colonist, them);
                 if (chat.claim(time.tick())) {
                     queue.add(new QueuedAction(chat, PRIORITY_SOCIAL, true, true));
                 }

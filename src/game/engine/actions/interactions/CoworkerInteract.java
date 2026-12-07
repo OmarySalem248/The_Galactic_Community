@@ -1,31 +1,40 @@
-/*
 package game.engine.actions.interactions;
 
+import game.engine.colonist.Colonist;
 import game.engine.colonist.personality.Personality;
 import game.engine.colonist.personality.PersonalityTraits;
-import game.engine.colonist.Colonist;
-import game.engine.relationships.Relationship;
 import game.engine.relationships.RelationshipType;
 
-public class CoworkerInteract extends InteractAction{
-    public CoworkerInteract(){
+/** A chat between two Utopians at their shared workplace; replaces ChitChat there. */
+public class CoworkerInteract extends InteractAction {
 
+    public CoworkerInteract(Colonist c1, Colonist c2) {
+        super(c1, c2, ChitChatAction.calcDuration(c1, c2));
     }
+
     @Override
-    public void execute(Colonist c1, Colonist c2, Relationship rel1, Relationship rel2) {
+    protected int batteryCostPerTick() {
+        return 1; // TODO author: placeholder drain
+    }
+
+    @Override
+    protected void onTick() {}
+
+    /** The old one-off coworker effects, applied once the conversation ends. */
+    @Override
+    protected void onComplete() {
         Personality pers1 = c1.getPersonality();
         Personality pers2 = c2.getPersonality();
-        rel1.adjustValue(RelationshipType.PROXIMITY,2);
-        rel2.adjustValue(RelationshipType.PROXIMITY,2);
-        int value = (pers2.getTrait(PersonalityTraits.FRIENDLINESS)/10 + pers1.getTrait(PersonalityTraits.FRIENDLINESS)/10)/4;
-        rel1.adjustValue(RelationshipType.PLATONIC,value);
-        rel2.adjustValue(RelationshipType.PLATONIC,value);
-        if(pers1.getTrait(PersonalityTraits.INFLUENCE)>50){
-            rel2.adjustValue(RelationshipType.ADMIRATION,2);
+        rel1.adjustValue(RelationshipType.PROXIMITY, 2);
+        rel2.adjustValue(RelationshipType.PROXIMITY, 2);
+        int value = (pers2.getTrait(PersonalityTraits.FRIENDLINESS) / 10 + pers1.getTrait(PersonalityTraits.FRIENDLINESS) / 10) / 4;
+        rel1.adjustValue(RelationshipType.PLATONIC, value);
+        rel2.adjustValue(RelationshipType.PLATONIC, value);
+        if (pers1.getTrait(PersonalityTraits.INFLUENCE) > 50) {
+            rel2.adjustValue(RelationshipType.ADMIRATION, 2);
             c1.modFavourability(1);
         }
+        c1.setStatus("Talked shop with " + c2.getName());
+        c2.setStatus("Talked shop with " + c1.getName());
     }
 }
-
- */
-

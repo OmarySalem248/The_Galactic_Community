@@ -149,6 +149,19 @@ public class ColonistMemory {
         return rec != null && rec.isOnCooldown(currentTick);
     }
 
+// ---- Recreation search history (is there a park/cafe I know of?) ----
+
+    private SearchRecord recreationSearch;
+
+    public void recordRecreationSearch(SearchResult result, long currentTick, Tile foundAt) {
+        long cooldown = result == SearchResult.FAILED ? currentTick + SEARCH_COOLDOWN_TICKS : 0;
+        recreationSearch = new SearchRecord(result, cooldown, foundAt);
+    }
+
+    public boolean isRecreationOnCooldown(long currentTick) {
+        return recreationSearch != null && recreationSearch.isOnCooldown(currentTick);
+    }
+
 // ---- The mine (cave tiles mined out or seen, previous mining path) ----
 
     private final MineMemory mineMemory = new MineMemory();

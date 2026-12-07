@@ -6,6 +6,7 @@ import game.engine.colonist.career.ColonistCareer;
 import game.engine.colonist.career.job.Job;
 import game.engine.colonist.personality.Personality;
 import game.engine.colonist.personality.PersonalityFactory;
+import game.engine.colonist.personality.PersonalityTraits;
 import game.engine.colonist.career.profession.Profession;
 import game.engine.colonist.career.profession.ProfessionRegistry;
 import game.engine.Colony;
@@ -40,6 +41,42 @@ public class Colonist {
 
     public boolean isInteractingAt(long tick)   { return tick < interactingUntil; }
     public void setInteractingUntil(long tick)  { this.interactingUntil = tick; }
+
+    // ----- Social battery -----
+    // Interactions drain it (from the initiator's thread, possibly not ours), being alone on a
+    // tile recharges it, so access is synchronized.
+    private static final int SOCIAL_BATTERY_BASE = 150;
+    private int socialBattery;
+
+    /** 150 + extroversion (traits run -100..100, so 50..250); clamped at 0 just in case. */
+    public int getMaxSocialBattery() {
+        return Math.max(0, SOCIAL_BATTERY_BASE + personality.getTrait(PersonalityTraits.EXTROVERSION));
+    }
+    public synchronized int getSocialBattery() { return socialBattery; }
+    public synchronized void drainSocialBattery(int amount) {
+        socialBattery = Math.max(0, socialBattery - amount);
+    }
+    public synchronized void rechargeSocialBattery(int amount) {
+        socialBattery = Math.min(getMaxSocialBattery(), socialBattery + amount);
+    }
+
+    /** Spouse or family: the only people a Utopian will still interact with on an empty battery. */
+    public boolean isCloseCompanion(Colonist other) {
+        Relationship rel = relationships.get(other.getName());
+        boolean spouse = rel != null && rel.isMarriagestatus();
+        return spouse || isRelated(other);
+    }
+
+    /** Whether this Utopian is up for an interaction with {@code other} right now. */
+    public boolean canInteractWith(Colonist other) {
+        return getSocialBattery() > 0 || isCloseCompanion(other);
+    }
+
+    // ----- Tiredness -----
+    /** Below this energy a Utopian needs to go home and sleep. */
+    public int getTiredThreshold() { return 400 + age * 2; }
+    public boolean isTired()       { return energy < getTiredThreshold(); }
+
     private RelationshipSet relationships;
 
     private PersonalityFactory personalityFactory;
@@ -95,6 +132,7 @@ public class Colonist {
         this.isMarried = false;
         Random id = new Random();
         this.id = ID_GENERATOR.incrementAndGet();
+        this.socialBattery = getMaxSocialBattery();
     }
     public Colonist(Colony colony,String name,char sex) {
         this.name = name;
@@ -115,6 +153,7 @@ public class Colonist {
         this.isMarried = false;
         Random id = new Random();
         this.id = ID_GENERATOR.incrementAndGet();
+        this.socialBattery = getMaxSocialBattery();
     }
 
     // ----- Basic getters and setters -----
