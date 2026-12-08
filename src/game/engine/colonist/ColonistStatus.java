@@ -31,7 +31,7 @@ public class ColonistStatus {
         atWork = colonist.getAssignedBuilding() != null
                 && colonist.getAssignedBuilding().getCoords().contains(avatar.getCurrentTile());
 
-        shouldWork = colonist.getProfession().isItWorkHours(time);
+        shouldWork = colonist.getSchedule().isWorkTime(time);
 
         atHome = colonist.getDwelling() != null
                 && colonist.getDwelling().getCoords().contains(avatar.getCurrentTile());

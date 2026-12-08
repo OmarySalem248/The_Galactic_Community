@@ -25,6 +25,7 @@ public class ColonistsWindow extends JPanel {
     private JTextArea inventoryArea;
     private JTextArea deliveryArea;
     private final JLabel energyLabel;
+    private final JLabel hungerLabel;
     private final JLabel hpLabel;
     private final JLabel ageLabel;
     private final JLabel colonistUpdate;
@@ -60,6 +61,7 @@ public class ColonistsWindow extends JPanel {
         Font statFont = new Font("Monospaced", Font.PLAIN, 14);
         occupationLabel = new JLabel(); occupationLabel.setFont(statFont);
         energyLabel     = new JLabel(); energyLabel.setFont(statFont);
+        hungerLabel     = new JLabel(); hungerLabel.setFont(statFont);
         hpLabel         = new JLabel(); hpLabel.setFont(statFont);
         ageLabel        = new JLabel(); ageLabel.setFont(statFont);
         colonistUpdate  = new JLabel(); colonistUpdate.setFont(statFont);
@@ -86,6 +88,9 @@ public class ColonistsWindow extends JPanel {
 
         gbc.gridx = 0; gbc.gridy = row; add(new JLabel("Energy:"), gbc);
         gbc.gridx = 1; add(energyLabel, gbc); row++;
+
+        gbc.gridx = 0; gbc.gridy = row; add(new JLabel("Hunger:"), gbc);
+        gbc.gridx = 1; add(hungerLabel, gbc); row++;
 
         gbc.gridx = 0; gbc.gridy = row; add(new JLabel("HP:"), gbc);
         gbc.gridx = 1; add(hpLabel, gbc); row++;
@@ -150,6 +155,7 @@ public class ColonistsWindow extends JPanel {
                 updatingProfessionDropdown = false;
             }
             energyLabel.setText(String.valueOf(selected.getEnergy()));
+            hungerLabel.setText(selected.getHunger() + " (" + selected.getHungerLevel() + ")");
             hpLabel.setText(String.valueOf(selected.getHealth()));
             ageLabel.setText(selected.getAge() + " Years " + selected.getAgeMonths() + " Months");
             colonistUpdate.setText(selected.getStatus());

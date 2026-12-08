@@ -76,6 +76,15 @@ A WorkAction subclass plugs into the manager through three hooks:
 2. Point the profession at it: `super("Miner", MiningAction.class, JobType.MINE);`
 3. Add a `Job` subclass if it needs per-colonist state.
 
+Work hours are per colonist: `Colonist.getSchedule()` is a `WorkSchedule` (hours `[start, end)` for each weekday 0–6), copied from `Profession.defaultSchedule()` whenever the profession changes, and `ColonistStatus.shouldWork` reads it. Change one colonist's hours by editing their schedule. Defaults: weekdays 1–5 08–18; farmers every day 08–22; baristas every day 14–22; unemployed never.
+
+## BaristaAction decides
+
+1. Assigned building isn't a `Restaurant` → done. A fetch is running, or a move → wait. Shift over → nothing new (the shift can end once nothing is carried).
+2. Not reported yet → Move to the restaurant.
+3. For each ingredient in `menu.ingredientTargets()` the restaurant is short of (and whose class search isn't on cooldown) → `FetchAction(ClassSearch(missing))` into the restaurant's inventory, one at a time.
+4. Fully stocked → back to the restaurant, "Waiting for customers". Serving orders isn't built yet. `canStopNow()` is false while a fetch is carrying.
+
 ## FarmAction decides
 
 1. Not on the farm → Move there.

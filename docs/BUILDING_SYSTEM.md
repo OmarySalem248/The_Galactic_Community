@@ -35,6 +35,7 @@ Hierarchy rule: colonists must not reference `Colony` or the real `GameMap` dire
 - **`Progress`** enum: `COLLECTING`, `RECRUITING`, `BUILDING`, `DONE`.
 - **`BuildJob`** (the Builder's `Job`). The projects a builder is on: `addProject`, `removeProject`, `isAssigned()`, `getTopProj()` (null when empty).
 - **`Builder`** profession: `super("Builder", EngineerCheckAction.class, JobType.BUILD)`.
+- **`Restaurant`** (an `EmployingBuilding`, type RESTRAUNT) owns a **`Menu`**: entries of `(Preparable item, servings)`, servings at least `Menu.MIN_SERVINGS` (2), only items of the menu's kind (`PreparableCafe` for a `Cafe`). `ingredientTargets()` = servings × recipe, summed: what baristas keep in stock. Its panel (`RestaurantPanel`) edits the menu with dropdowns from `FoodRegistry` and shows stock against target. `Cafe` starts with Muffin and Smoothie and takes Baristas.
 - **`ColonyInvMap`**. Colony-level view of stored items, used for the affordability check.
 - **`BuildMode`**, owned by `Game` (`Game.getBuildMode()`). Whether build mode is on and which hub is active.
 

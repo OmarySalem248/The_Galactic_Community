@@ -7,5 +7,6 @@ public enum JobType {
     MINE,
     ENGINEER,
     LEAD,
-    CUT
+    CUT,
+    SERVE
 }

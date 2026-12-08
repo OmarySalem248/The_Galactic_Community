@@ -4,6 +4,7 @@ import game.engine.buildings.EmployingBuilding;
 import game.engine.colonist.effects.EffectsManager;
 import game.engine.buildings.Dwelling;
 import game.engine.colonist.career.ColonistCareer;
+import game.engine.colonist.career.WorkSchedule;
 import game.engine.colonist.career.job.Job;
 import game.engine.colonist.personality.Personality;
 import game.engine.colonist.personality.PersonalityFactory;
@@ -27,6 +28,7 @@ public class Colonist {
 
 
     private ColonistCareer career = new ColonistCareer();
+    private volatile WorkSchedule schedule = WorkSchedule.none(); // reset by setProfession
     private int id;
     private int energy;
     private int baseProductivity;
@@ -332,6 +334,10 @@ public class Colonist {
         return name + " (" + getOccupation() + ")";
     }
 
+    /** This colonist's own weekly timetable; edit it to change just their hours. */
+    public WorkSchedule getSchedule() { return schedule; }
+    public void setSchedule(WorkSchedule schedule) { this.schedule = schedule; }
+
     public Profession getProfession() {
         return  career.getCurrentProf();
     }
@@ -343,6 +349,7 @@ public class Colonist {
     public void setProfession(Profession profession) {
 
         career.setCurrentProf(profession);
+        schedule = profession.defaultSchedule();
 
         if (this.getAssignedBuilding() != null &&
                 !this.getAssignedBuilding().canAssign(this)) {

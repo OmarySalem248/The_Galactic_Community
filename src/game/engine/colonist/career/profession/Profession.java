@@ -3,10 +3,10 @@ package game.engine.colonist.career.profession;
 
 import game.engine.actions.colonistActions.workAction.WorkAction;
 import game.engine.colonist.ActionManager;
+import game.engine.colonist.career.WorkSchedule;
 import game.engine.colonist.career.job.GenericJob;
 import game.engine.colonist.career.job.Job;
 import game.engine.colonist.career.job.JobType;
-import game.engine.time.GameTime;
 
 
 public abstract class Profession {
@@ -40,8 +40,9 @@ public abstract class Profession {
     }
 
 
-    public boolean isItWorkHours(GameTime time) {
-        return (time.hour()) >= 8 && time.hour() <= 17 && time.weekday() >= 1 && time.weekday() <= 5;
+    /** The timetable a colonist gets on taking up this profession (each colonist can then change theirs). */
+    public WorkSchedule defaultSchedule() {
+        return WorkSchedule.weekdays(8, 18);
     }
 
     public  Job createJob(){

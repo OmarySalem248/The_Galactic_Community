@@ -90,7 +90,7 @@ Because a macro keeps its own queue, a distracted colonist can set work aside an
 
 ### Professions and work loops
 
-`ProfessionRegistry` maps each profession name to an instance. Each profession names its work action class and job type; `ActionManager` creates the work action by reflection when work hours start. Default work hours are 08:00 to 17:00 on weekdays 1 to 5; farmers may work 08:00 to 22:00 but only go in when a reminder is due.
+`ProfessionRegistry` maps each profession name to an instance. Each profession names its work action class and job type; `ActionManager` creates the work action by reflection when work hours start. Each colonist has their own `WorkSchedule`, reset to the profession's `defaultSchedule()` when the profession changes. Default work hours are 08:00 to 18:00 on weekdays 1 to 5; farmers may work 08:00 to 22:00 every day but only go in when a reminder is due; baristas work 14:00 to 22:00 every day.
 
 | Profession | Work action | Workplace | Loop |
 | --- | --- | --- | --- |

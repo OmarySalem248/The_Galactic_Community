@@ -2,7 +2,7 @@ package game.engine.colonist.career.profession;
 
 import game.engine.colonist.Colonist;
 import game.engine.inventory.Resources;
-import game.engine.time.GameTime;
+import game.engine.colonist.career.WorkSchedule;
 
 public class Unemployed extends Profession{
     public Unemployed() {
@@ -14,7 +14,7 @@ public class Unemployed extends Profession{
     }
     public String getName() { return "Unemployed"; }
     @Override
-    public boolean isItWorkHours(GameTime time){
-        return false;
+    public WorkSchedule defaultSchedule() {
+        return WorkSchedule.none();
     }
 }

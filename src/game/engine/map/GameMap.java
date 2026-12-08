@@ -77,7 +77,7 @@ public class GameMap {
         basicMap.placeBuilding(new EngineeringHub(),12,3);
         Storage beginnerSt = new Storage();
         beginnerSt.getInv().add(new UberrySeed(),10);
-        beginnerSt.getInv().add(new UtopiaBar(),7);
+        beginnerSt.getInv().add(new UtopiaBar(),50);
         basicMap.placeBuilding(beginnerSt,1,7);
         basicMap.placeEnvironment();
         basicMap.mineMap = new MineMap(MINE_SEED);
