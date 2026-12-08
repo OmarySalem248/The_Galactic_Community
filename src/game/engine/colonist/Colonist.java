@@ -73,9 +73,16 @@ public class Colonist {
     }
 
     // ----- Tiredness -----
-    /** Below this energy a Utopian needs to go home and sleep. */
-    public int getTiredThreshold() { return 400 + age * 2; }
-    public boolean isTired()       { return energy < getTiredThreshold(); }
+    /** NIGHT_TIRED: home at night; TIRED: home when off duty; EXHAUSTED: home even from work; COLLAPSED: sleeps where they stand. */
+    public Tiredness getTiredness() {
+        return switch (Integer.valueOf(energy)) {
+            case Integer e when e < 100           -> Tiredness.COLLAPSED;
+            case Integer e when e < 100 + age * 2 -> Tiredness.EXHAUSTED;
+            case Integer e when e < 200 + age * 2 -> Tiredness.TIRED;
+            case Integer e when e < 400 + age * 2 -> Tiredness.NIGHT_TIRED;
+            default                               -> Tiredness.RESTED;
+        };
+    }
 
     private RelationshipSet relationships;
 

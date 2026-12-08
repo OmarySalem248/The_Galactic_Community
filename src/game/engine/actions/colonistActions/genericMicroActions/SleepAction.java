@@ -6,9 +6,12 @@ import game.engine.actions.colonistActions.genericMicroActions.MicroAction;
 public class SleepAction  extends MicroAction {
     private int tick;
     public SleepAction(ActionManager colonist) {
-        super("Sleep", colonist);
-        tick = 0;
+        this("Sleep", colonist);
+    }
 
+    protected SleepAction(String name, ActionManager colonist) {
+        super(name, colonist);
+        tick = 0;
     }
 
     @Override
@@ -23,10 +26,16 @@ public class SleepAction  extends MicroAction {
         }
         colonist.setStatus("zzzzzzzzzz");
 
-        if ((colonist.getEnergy() >= 900 && colonistam.status().getshouldWork() && !colonistam.getWorkDone())||(colonist.getEnergy() >= 1000)){
+        if (rested()){
             colonistam.wake();
             return true;
         }
         return false;
+    }
+
+    /** Wake once rested enough for work that's due, or fully rested. */
+    protected boolean rested() {
+        return (colonist.getEnergy() >= 900 && colonistam.status().getshouldWork() && !colonistam.getWorkDone())
+                || colonist.getEnergy() >= 1000;
     }
 }

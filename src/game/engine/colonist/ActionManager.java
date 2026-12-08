@@ -136,12 +136,23 @@ public class ActionManager {
     // -------------------------------------------------------------------------
     private void evaluatePriorities(GameTime time) {
         boolean onDuty = status().getshouldWork() && !workDone;
+        boolean tired = isTired(time);
+
+        // -1. Collapsed: sleep on the spot. Exhausted: head home, even mid-shift
+        // (the move outranks work, so the WorkAction just waits until they've slept).
+        Tiredness tiredness = colonist.getTiredness();
+        if (tiredness == Tiredness.COLLAPSED && !queue.isQueued(SleepAction.class)) {
+            queue.add(new QueuedAction(new ExhaustionSleepAction(this), Integer.MAX_VALUE, false, true));
+            return;
+        }
+        boolean exhausted = tiredness == Tiredness.EXHAUSTED || tiredness == Tiredness.COLLAPSED;
+        if (exhausted && !status().getatHome()) goHome();
 
         // 0. Leave recreation when tired (home to sleep) or when work is due
         if (recreation != null && !recreation.getComplete() && queue.isQueued(RecreationAction.class)
-                && (colonist.isTired() || onDuty)) {
+                && (tired || onDuty)) {
             recreation.setComplete(true);
-            if (colonist.isTired()) goHome();
+            if (tired) goHome();
         }
 
         // 1. Sleep
@@ -166,7 +177,7 @@ public class ActionManager {
                 currentWork.setReminder(colonist.getAssignedBuilding());
                 workDone = true;
                 // Not tired: the recreation step below decides where to go
-                if (colonist.isTired()) goHome();
+                if (tired) goHome();
             }
         }
 
@@ -179,12 +190,12 @@ public class ActionManager {
                 if (currentWork.setReminder(colonist.getAssignedBuilding())) workDone = true;
                 currentWork.setComplete(true);
                 // Not tired: the recreation step below decides where to go
-                if (colonist.isTired()) goHome();
+                if (tired) goHome();
             }
         }
 
         // 5. Work
-        if (status().getshouldWork()
+        if (status().getshouldWork() && !exhausted
                 && !queue.isQueued(WorkAction.class) && !workDone) {
 
             queueWorkAction();
@@ -207,7 +218,7 @@ public class ActionManager {
         // (after an early leave the WorkAction stays queued, as it did when they walked home)
         boolean wrappingUp = !workDone && queue.isQueued(WorkAction.class);
         if (!onDuty && !wrappingUp && !queue.isQueued(RecreationAction.class)) {
-            if (colonist.isTired()) {
+            if (tired) {
                 if (!status().getatHome()) goHome();
             } else {
                 seekRecreation(time);
@@ -217,6 +228,15 @@ public class ActionManager {
         // 8. Social
         checkSocialOpportunities(time);
 
+    }
+
+    /** Tired enough to head home when off duty: the night threshold only counts from 22:00 to 06:00. */
+    private boolean isTired(GameTime time) {
+        return switch (colonist.getTiredness()) {
+            case RESTED -> false;
+            case NIGHT_TIRED -> time.hour() >= 22 || time.hour() < 6;
+            case TIRED, EXHAUSTED, COLLAPSED -> true;
+        };
     }
 
     // -------------------------------------------------------------------------
