@@ -285,7 +285,7 @@ public class ActionManager {
     // Social
     // -------------------------------------------------------------------------
     private void checkSocialOpportunities(GameTime time) {
-        if (!(time.minute() == 0 && time.hour() % 2 == 0)) return;
+        // How often a pair talks is up to their Relationship's cooldown (see InteractAction.claim)
         if (colonist.isInteractingAt(time.tick())) return;
         // Anyone on the 3x3 tiles around us (from the observe pass), not just our own tile
         List<Tile> nearby = interactable != null ? interactable : List.of(getCurrentTile());
@@ -305,8 +305,9 @@ public class ActionManager {
                         : new ChitChatAction(colonist, them);
                 if (chat.claim(time.tick())) {
                     queue.add(new QueuedAction(chat, PRIORITY_SOCIAL, true, true));
+                    return; // one conversation at a time
                 }
-                return; // one conversation at a time
+                // Busy or on cooldown with this one: try the next person nearby
             }
         }
     }

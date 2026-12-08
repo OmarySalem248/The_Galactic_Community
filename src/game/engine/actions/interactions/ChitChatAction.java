@@ -19,6 +19,11 @@ public class ChitChatAction extends InteractAction {
     }
 
     @Override
+    public int baseCooldown() {
+        return 120; // two game hours
+    }
+
+    @Override
     protected int batteryCostPerTick() {
         return 1; // TODO author: placeholder drain
     }

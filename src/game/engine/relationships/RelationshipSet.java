@@ -4,6 +4,10 @@ import game.engine.colonist.Colonist;
 
 import java.util.*;
 
+/**
+ * Synchronized: interactions add and read relationships from the initiator's thread, possibly
+ * not the owner's, and the UI reads them from the Swing thread. Views are returned as copies.
+ */
 public class RelationshipSet {
     private Colonist owner;
     private Map<String, Relationship> relationships;
@@ -12,34 +16,34 @@ public class RelationshipSet {
         this.owner = owner;
         this.relationships = new HashMap<>();
     }
-    public Set<Map.Entry<String, Relationship>> entrySet() {
-        return relationships.entrySet();
+    public synchronized Set<Map.Entry<String, Relationship>> entrySet() {
+        return new HashMap<>(relationships).entrySet();
     }
-    public void addRelationship(Relationship relationship) {
+    public synchronized void addRelationship(Relationship relationship) {
         relationships.put(relationship.getOtherName(), relationship);
     }
 
-    public void removeRelationshipWith(String otherName) {
+    public synchronized void removeRelationshipWith(String otherName) {
         relationships.remove(otherName);
     }
-    public Map<String, Relationship> getRelationships(){
-        return relationships;
+    public synchronized Map<String, Relationship> getRelationships(){
+        return new HashMap<>(relationships);
     }
 
-    public Relationship getRelationshipWith(String otherName) {
+    public synchronized Relationship getRelationshipWith(String otherName) {
         return relationships.get(otherName);
     }
 
-    public boolean hasRelationshipWith(String otherName) {
+    public synchronized boolean hasRelationshipWith(String otherName) {
         return relationships.containsKey(otherName);
     }
 
-    public List<Relationship> getAllRelationships() {
+    public synchronized List<Relationship> getAllRelationships() {
         return new ArrayList<>(relationships.values());
     }
 
     @Override
-    public String toString() {
+    public synchronized String toString() {
         StringBuilder sb = new StringBuilder("Relationships of " + owner.getName() + ":\n");
         for (Relationship r : relationships.values()) {
             sb.append(" - ").append(r).append("\n");
@@ -48,29 +52,24 @@ public class RelationshipSet {
     }
 
 
-    public void adjustRelationship(String otherName, RelationshipType type, int delta) {
+    public synchronized void adjustRelationship(String otherName, RelationshipType type, int delta) {
         Relationship r = relationships.get(otherName);
         if (r != null) {
             r.adjustValue(type, delta);
         }
     }
 
-    public Relationship getOrCreate(Colonist other) {
-        if (this.hasRelationshipWith(other.getName())){
-            return  this.getRelationshipWith(other.getName());
-        }
-        addRelationship(new Relationship(owner,other,"Neutral"));
-        return this.getRelationshipWith(other.getName());
+    public synchronized Relationship getOrCreate(Colonist other) {
+        return relationships.computeIfAbsent(other.getName(), n -> new Relationship(owner, other, "Neutral"));
     }
 
 
 
-    public Set<String> getKeys() {
-        return relationships.keySet();
+    public synchronized Set<String> getKeys() {
+        return new HashSet<>(relationships.keySet());
     }
 
-    public Relationship get(String otherName) {
+    public synchronized Relationship get(String otherName) {
         return relationships.get(otherName);
     }
 }
-

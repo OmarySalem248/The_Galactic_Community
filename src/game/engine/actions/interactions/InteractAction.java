@@ -39,11 +39,17 @@ public abstract class InteractAction  extends MacroAction {
         synchronized (CLAIM_LOCK) {
             if (c1.isInteractingAt(now) || c2.isInteractingAt(now)) return false;
             if (!c1.canInteractWith(c2) || !c2.canInteractWith(c1)) return false;
+            if (!rel1.canQueue(this, now) || !rel2.canQueue(this, now)) return false;
             c1.setInteractingUntil(now + duration);
             c2.setInteractingUntil(now + duration);
+            rel1.recordInteraction(now);
+            rel2.recordInteraction(now);
             return true;
         }
     }
+
+    /** Ticks before the same pair can have this interaction again; the relationship scales it. */
+    public abstract int baseCooldown();
 
     /** The action queue runs execute(); an interaction advances one tick per call. */
     @Override
@@ -80,11 +86,13 @@ public abstract class InteractAction  extends MacroAction {
 
     private Relationship getOrCreate(Colonist owner, Colonist other) {
         RelationshipSet rels = owner.getRelationships();
-        Relationship rel = rels.get(other.getName());
-        if (rel == null) {
-            rel = new Relationship(owner, other, "None");
-            rels.addRelationship(rel);
+        synchronized (rels) { // same lock as RelationshipSet's methods: get-then-add is atomic
+            Relationship rel = rels.get(other.getName());
+            if (rel == null) {
+                rel = new Relationship(owner, other, "None");
+                rels.addRelationship(rel);
+            }
+            return rel;
         }
-        return rel;
     }
 }

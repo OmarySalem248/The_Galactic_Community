@@ -13,6 +13,11 @@ public class CoworkerInteract extends InteractAction {
     }
 
     @Override
+    public int baseCooldown() {
+        return 60; // coworkers talk shop more often than they chat
+    }
+
+    @Override
     protected int batteryCostPerTick() {
         return 1; // TODO author: placeholder drain
     }

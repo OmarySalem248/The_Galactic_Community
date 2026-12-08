@@ -1,4 +1,5 @@
 package game.engine.relationships;
+import game.engine.actions.interactions.InteractAction;
 import game.engine.colonist.Colonist;
 
 import java.util.EnumMap;
@@ -29,6 +30,28 @@ public class Relationship {
         this.marriagestatus = false;
         this.owner = me;
     }
+
+    // ----- Interaction cooldown -----
+    // Read and written only inside InteractAction.claim (under its lock), so no sync of its own.
+    private long lastInteraction = Long.MIN_VALUE; // game tick; MIN_VALUE = never
+
+    /** Whether enough time has passed since this pair's last interaction to start {@code action}. */
+    public boolean canQueue(InteractAction action, long now) {
+        return lastInteraction == Long.MIN_VALUE || now - lastInteraction >= cooldownFor(action);
+    }
+
+    /**
+     * The action's base cooldown, scaled by closeness (strongest of platonic, romantic, familial,
+     * -100..100): close pairs meet up to twice as often, pairs who dislike each other up to 1.5x less.
+     */
+    public int cooldownFor(InteractAction action) {
+        int closeness = Math.max(getValue(RelationshipType.PLATONIC),
+                Math.max(getValue(RelationshipType.ROMANTIC), getValue(RelationshipType.FAMILIAL)));
+        closeness = Math.clamp(closeness, -100, 100);
+        return action.baseCooldown() * (200 - closeness) / 200;
+    }
+
+    public void recordInteraction(long now) { lastInteraction = now; }
 
     public Colonist getOther() {
         return other;
