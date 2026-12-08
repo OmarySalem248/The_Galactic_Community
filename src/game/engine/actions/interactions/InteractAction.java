@@ -2,8 +2,11 @@ package game.engine.actions.interactions;
 
 import game.engine.actions.colonistActions.genericMacroActions.MacroAction;
 import game.engine.colonist.Colonist;
+import game.engine.colonist.personality.PersonalityTraits;
 import game.engine.relationships.Relationship;
 import game.engine.relationships.RelationshipSet;
+
+import java.util.concurrent.ThreadLocalRandom;
 
 public abstract class InteractAction  extends MacroAction {
 
@@ -11,7 +14,7 @@ public abstract class InteractAction  extends MacroAction {
     protected final Colonist c2;
     protected final Relationship rel1;
     protected final Relationship rel2;
-    protected final int duration; // in ticks
+    protected final int duration; // max length in ticks; a failed roll can end it sooner
     protected int ticksElapsed = 0;
 
     public InteractAction(Colonist c1, Colonist c2, int duration) {
@@ -61,18 +64,32 @@ public abstract class InteractAction  extends MacroAction {
     @Override
     public void updateQueue() {}
 
-    /** Called each tick — returns true when complete. */
+    /** Called each tick — returns true when complete: at the max duration, or when the roll says so. */
     public boolean tick() {
         onTick();
         int cost = batteryCostPerTick();
         c1.drainSocialBattery(cost);
         c2.drainSocialBattery(cost);
         ticksElapsed++;
-        if (ticksElapsed >= duration) {
+        if (ticksElapsed >= duration || keepGoingRoll() < 50) {
             onComplete();
+            // Free both for their next conversation (claim reserved them for the full max duration)
+            c1.setInteractingUntil(Long.MIN_VALUE);
+            c2.setInteractingUntil(Long.MIN_VALUE);
             return true;
         }
         return false;
+    }
+
+    /**
+     * d100 + colonist 1's friendliness/4 + both sides' closeness/8 (each term -25..25).
+     * Only colonist 1's personality counts, so an unsociable initiator alone cuts it short;
+     * a strong relationship, on either side, can make up for it.
+     */
+    private int keepGoingRoll() {
+        int roll = ThreadLocalRandom.current().nextInt(1, 101);
+        return roll + c1.getPersonality().getTrait(PersonalityTraits.FRIENDLINESS) / 4
+                + (rel1.closeness() + rel2.closeness()) / 8;
     }
 
     /** Social battery each participant loses per tick of this interaction. */

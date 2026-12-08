@@ -45,10 +45,14 @@ public class Relationship {
      * -100..100): close pairs meet up to twice as often, pairs who dislike each other up to 1.5x less.
      */
     public int cooldownFor(InteractAction action) {
+        return action.baseCooldown() * (200 - closeness()) / 200;
+    }
+
+    /** Strongest of platonic, romantic and familial, clamped to -100..100. */
+    public int closeness() {
         int closeness = Math.max(getValue(RelationshipType.PLATONIC),
                 Math.max(getValue(RelationshipType.ROMANTIC), getValue(RelationshipType.FAMILIAL)));
-        closeness = Math.clamp(closeness, -100, 100);
-        return action.baseCooldown() * (200 - closeness) / 200;
+        return Math.clamp(closeness, -100, 100);
     }
 
     public void recordInteraction(long now) { lastInteraction = now; }

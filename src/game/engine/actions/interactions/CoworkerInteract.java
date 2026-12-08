@@ -9,7 +9,7 @@ import game.engine.relationships.RelationshipType;
 public class CoworkerInteract extends InteractAction {
 
     public CoworkerInteract(Colonist c1, Colonist c2) {
-        super(c1, c2, ChitChatAction.calcDuration(c1, c2));
+        super(c1, c2, 5); // max ticks; InteractAction's roll usually ends it sooner
     }
 
     @Override

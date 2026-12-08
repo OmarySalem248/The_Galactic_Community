@@ -1,21 +1,12 @@
 package game.engine.actions.interactions;
 
 import game.engine.colonist.Colonist;
-import game.engine.colonist.personality.PersonalityTraits;
 import game.engine.relationships.RelationshipType;
 
 public class ChitChatAction extends InteractAction {
 
     public ChitChatAction(Colonist c1, Colonist c2) {
-        super(c1, c2, calcDuration(c1, c2));
-    }
-
-    /** Duration based on sociability of both colonists — more sociable = longer chat. */
-    static int calcDuration(Colonist c1, Colonist c2) {
-        int soc1 = c1.getPersonality().getTrait(PersonalityTraits.FRIENDLINESS);
-        int soc2 = c2.getPersonality().getTrait(PersonalityTraits.FRIENDLINESS);
-        // Base 5 ticks, up to 20 based on combined sociability (0-100 each)
-        return 5 + (soc1 + soc2) / 10;
+        super(c1, c2, 10); // max ticks; InteractAction's roll usually ends it sooner
     }
 
     @Override
