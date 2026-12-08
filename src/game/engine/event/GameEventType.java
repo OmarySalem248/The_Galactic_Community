@@ -18,6 +18,8 @@ public enum GameEventType {
     ENVIRO_DAMAGE,
 
     MINE_DAMAGE,
-    MINE_OBSERVE
+    MINE_OBSERVE,
+
+    ORDER_PLACED
 
 }

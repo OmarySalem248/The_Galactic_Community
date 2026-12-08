@@ -10,6 +10,7 @@ public class PersonalityFactory {
         traits.put(PersonalityTraits.FRIENDLINESS, 70);
         traits.put(PersonalityTraits.HUMOUR, 50);
         // traits.put(PersonalityTraits.EXTROVERSION, ); // TODO author: set by hand (unset = 0)
+        traits.put(PersonalityTraits.PATIENCE, 30); // TODO author: dummy value, set by hand
         return new Personality(traits);
     }
     public static Personality player() {
@@ -24,6 +25,7 @@ public class PersonalityFactory {
         traits.put(PersonalityTraits.HUMOUR, 50);
         traits.put(PersonalityTraits.FRIENDLINESS, -30);
         // traits.put(PersonalityTraits.EXTROVERSION, ); // TODO author: set by hand (unset = 0)
+        traits.put(PersonalityTraits.PATIENCE, -40); // TODO author: dummy value, set by hand
         return new Personality(traits);
     }
     public static Personality futureHaremOwner(){
@@ -42,6 +44,7 @@ public class PersonalityFactory {
         traits.put(PersonalityTraits.FRIENDLINESS, 20);
         traits.put(PersonalityTraits.ROMANCE, 20);
         traits.put(PersonalityTraits.SEDUCTION, 30);
+        traits.put(PersonalityTraits.PATIENCE, 10); // TODO author: dummy value, set by hand
         return new Personality(traits);
     }
     public static Personality awkwardDude(){
@@ -51,6 +54,7 @@ public class PersonalityFactory {
         traits.put(PersonalityTraits.FRIENDLINESS, 20);
         traits.put(PersonalityTraits.ROMANCE, 10);
         traits.put(PersonalityTraits.SEDUCTION, -10);
+        traits.put(PersonalityTraits.PATIENCE, 20); // TODO author: dummy value, set by hand
         return new Personality(traits);
     }
     public static Personality caring(){
@@ -60,6 +64,7 @@ public class PersonalityFactory {
         traits.put(PersonalityTraits.FRIENDLINESS, 90);
         traits.put(PersonalityTraits.ROMANCE, 50);
         traits.put(PersonalityTraits.SEDUCTION, 20);
+        traits.put(PersonalityTraits.PATIENCE, 60); // TODO author: dummy value, set by hand
         return new Personality(traits);
     }
     public static Personality perfectionist(){
@@ -70,6 +75,7 @@ public class PersonalityFactory {
         traits.put(PersonalityTraits.ROMANCE, 30);
         traits.put(PersonalityTraits.SEDUCTION, 20);
         // traits.put(PersonalityTraits.EXTROVERSION, ); // TODO author: set by hand (unset = 0)
+        traits.put(PersonalityTraits.PATIENCE, -20); // TODO author: dummy value, set by hand
         return new Personality(traits);
     }
     public static Personality turd(){
@@ -79,6 +85,7 @@ public class PersonalityFactory {
         traits.put(PersonalityTraits.FRIENDLINESS, -50);
         traits.put(PersonalityTraits.ROMANCE, -30);
         traits.put(PersonalityTraits.SEDUCTION, -20);
+        traits.put(PersonalityTraits.PATIENCE, -60); // TODO author: dummy value, set by hand
         return new Personality(traits);
     }
     public static Personality randomPersonality() {

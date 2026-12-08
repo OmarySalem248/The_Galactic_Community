@@ -14,15 +14,15 @@ public class Muffin extends Item implements Consumable, PreparableCafe {
 
     @Override
     public void consume(Colonist colonist) {
-        // per tick, for getTime() ticks: -48 hunger in all (4 raw berries give -40), +4 mood
-        colonist.modHunger(-12);
+        // per tick, for getTime() ticks (4 raw berries give -40 in all)
+        colonist.modHunger(-getFilling() / getTime());
         colonist.modMood(1); // a small treat
     }
 
-    @Override
-    public int getTime() {
-        return 4;
-    }
+    @Override public int getTime()      { return 4; }
+    @Override public int getFilling()   { return 48; }
+    @Override public int getPrepTicks() { return 10; }
+    @Override public Item create()      { return new Muffin(); }
 
     @Override
     public Map<Class<? extends Item>, Integer> getIngredients() {

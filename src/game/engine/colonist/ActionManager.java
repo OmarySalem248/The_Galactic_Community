@@ -1,8 +1,9 @@
 package game.engine.colonist;
 import game.engine.actions.colonistActions.genericMicroActions.*;
 import game.engine.actions.colonistActions.genericMicroActions.consumeActions.ConsumeAction;
-import game.engine.actions.colonistActions.genericMicroActions.consumeActions.OrderAction;
 import game.engine.actions.colonistActions.genericMacroActions.FoodSearchAction;
+import game.engine.actions.colonistActions.genericMacroActions.OrderFoodAction;
+import game.engine.buildings.Restaurant;
 import game.engine.colonist.effects.*;
 
 
@@ -173,10 +174,12 @@ public class ActionManager {
             colonist.getInventory().remove(food.get(0).getItem(), 1);
         }
         Building here = getCurrentTile().getBuilding();
-        if (hunger.compareTo(HungerLevel.HUNGRY) >= 0 && !seekingFood
-                && here != null && here.getBType() == BuildingType.RESTRAUNT
+        // Off duty only: work would walk them out mid-order (famished workers leave work via the food search)
+        if (hunger.compareTo(HungerLevel.HUNGRY) >= 0 && !seekingFood && !onDuty
+                && here instanceof Restaurant restaurant && !queue.isQueued(OrderFoodAction.class)
                 && time.tick() - lastOrderTick >= ORDER_COOLDOWN) {
-            queue.add(new QueuedAction(new OrderAction(this), PRIORITY_WORK, true, false));
+            // Parallel and not interruptible: whatever brought them here (recreation) carries on
+            queue.add(new QueuedAction(new OrderFoodAction(this, restaurant), PRIORITY_WORK, true, false));
             lastOrderTick = time.tick();
         }
         // Famished with nothing on them: go looking, even mid-shift (once the work can be put down).
@@ -348,7 +351,7 @@ public class ActionManager {
         // How often a pair talks is up to their Relationship's cooldown (see InteractAction.claim)
         if (colonist.isInteractingAt(time.tick())) return;
         // Anyone on the 3x3 tiles around us (from the observe pass), not just our own tile
-        List<Tile> nearby = interactable != null ? interactable : List.of(getCurrentTile());
+        List<Tile> nearby = getNearbyTiles();
         Building here = getCurrentTile() != null ? getCurrentTile().getBuilding() : null;
         for (Tile tile : nearby) {
             if (tile == null) continue;
@@ -415,6 +418,11 @@ public class ActionManager {
 
     public void setInteractable(ArrayList<Tile> tiles) {
         this.interactable = tiles;
+    }
+
+    /** The 3x3 tiles around us from the last observe pass (just our own tile before the first). */
+    public List<Tile> getNearbyTiles() {
+        return interactable != null ? interactable : List.of(getCurrentTile());
     }
 
 

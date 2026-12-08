@@ -6,5 +6,6 @@ public enum PersonalityTraits {
     INFLUENCE,
     ROMANCE,
     SEDUCTION,
-    EXTROVERSION // sets the size of the social battery
+    EXTROVERSION, // sets the size of the social battery
+    PATIENCE      // how long they'll wait to be served
 }

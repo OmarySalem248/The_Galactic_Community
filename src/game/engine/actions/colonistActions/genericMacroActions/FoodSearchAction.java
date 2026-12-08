@@ -1,9 +1,9 @@
 package game.engine.actions.colonistActions.genericMacroActions;
 
 import game.engine.actions.colonistActions.genericMicroActions.MoveAction;
-import game.engine.actions.colonistActions.genericMicroActions.consumeActions.OrderAction;
 import game.engine.actions.queue.QueuedAction;
 import game.engine.buildings.BuildingType;
+import game.engine.buildings.Restaurant;
 import game.engine.colonist.ActionManager;
 import game.engine.colonist.memory.search.TypeSearch;
 import game.engine.inventory.items.ItemStack;
@@ -14,7 +14,8 @@ import game.engine.map.tiles.Coords;
 import java.util.EnumSet;
 
 /**
- * A famished Utopian looking for food: the nearest remembered restaurant first, then storage.
+ * A famished Utopian looking for food: the nearest remembered restaurant first (order there, see
+ * {@link OrderFoodAction}), then storage if they weren't served.
  * Food found in storage goes into their own inventory, where the hunger check eats it.
  * A failed storage search is recorded in memory (FOOD), which puts searching on cooldown.
  */
@@ -24,7 +25,7 @@ public class FoodSearchAction extends MacroAction {
 
     private Stage stage = Stage.RESTAURANT;
     private final BuildingSnapshot restaurant;
-    private boolean ordered = false;
+    private OrderFoodAction order;
     private SearchAction search;
 
     public FoodSearchAction(ActionManager colonist) {
@@ -44,13 +45,21 @@ public class FoodSearchAction extends MacroAction {
                     }
                     return;
                 }
-                if (!ordered) {
-                    queueAction(new QueuedAction(new OrderAction(colonistam), 30, true, false));
-                    ordered = true;
+                if (order == null) {
+                    if (!(colonistam.getCurrentTile().getBuilding() instanceof Restaurant r)) {
+                        stage = Stage.STORAGE; // not a restaurant (any more): try storage
+                        return;
+                    }
+                    order = new OrderFoodAction(colonistam, r);
+                    queueAction(new QueuedAction(order, 30, true, false));
                     return;
                 }
-                if (getMicroQueue().isQueued(OrderAction.class)) return;
-                // Nobody serves orders yet, so carry on to storage
+                if (!order.getComplete()) return;
+                if (order.wasServed()) {
+                    setComplete(true);
+                    return;
+                }
+                // No barista, nothing in stock, or they gave up waiting: carry on to storage
                 stage = Stage.STORAGE;
             }
             case STORAGE -> {

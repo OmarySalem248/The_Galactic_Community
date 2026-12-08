@@ -8,4 +8,13 @@ import java.util.Map;
 public interface Preparable {
     /** Ingredient class -> how many of it one serving takes. */
     Map<Class<? extends Item>, Integer> getIngredients();
+
+    /** Total hunger one serving takes off. */
+    int getFilling();
+
+    /** Ticks to prepare one serving (before any skill modifier). */
+    int getPrepTicks();
+
+    /** A fresh serving to hand over. */
+    Item create();
 }

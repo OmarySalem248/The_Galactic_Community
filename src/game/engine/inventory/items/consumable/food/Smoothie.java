@@ -14,14 +14,14 @@ public class Smoothie extends Item implements Consumable, PreparableCafe {
 
     @Override
     public void consume(Colonist colonist) {
-        // per tick, for getTime() ticks: -36 hunger in all (3 raw berries give -30)
-        colonist.modHunger(-12);
+        // per tick, for getTime() ticks (3 raw berries give -30 in all)
+        colonist.modHunger(-getFilling() / getTime());
     }
 
-    @Override
-    public int getTime() {
-        return 3;
-    }
+    @Override public int getTime()      { return 3; }
+    @Override public int getFilling()   { return 36; }
+    @Override public int getPrepTicks() { return 7; }
+    @Override public Item create()      { return new Smoothie(); }
 
     @Override
     public Map<Class<? extends Item>, Integer> getIngredients() {

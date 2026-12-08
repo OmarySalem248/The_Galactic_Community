@@ -44,7 +44,7 @@ Every tick, a colonist's `ActionManager` picks what matters and ticks its queue.
 Tiredness is a `Tiredness` level from `Colonist.getTiredness()`: NIGHT_TIRED (energy under 400 + 2 x age, counts only 22:00-06:00), TIRED (under 200 + 2 x age), EXHAUSTED (under 100 + 2 x age), COLLAPSED (under 100). "Tired" below means NIGHT_TIRED at night or worse.
 
 - **Collapsed / exhausted:** COLLAPSED → ExhaustionSleepAction on the spot (wakes at 150 + 2 x age) and stop evaluating. EXHAUSTED → go home, even mid-shift.
-- **Hunger** (`HungerLevel` from `Colonist.getHungerLevel()`; each level also does the ones below it): PECKISH (over 10) with food in the personal inventory → ConsumeAction. HUNGRY (over 30) standing in a restaurant → OrderAction (a dead end until baristas exist), at most once per 60 ticks. FAMISHED (over 50) with no food on them and no recent failed FOOD search → once the WorkAction `canStopNow()`, end it like at shift end and queue FoodSearchAction (nearest remembered restaurant first, then storage via SearchAction; found food goes into the inventory). While a food search is due or running: no sleeping at home, no new work, no recreation.
+- **Hunger** (`HungerLevel` from `Colonist.getHungerLevel()`; each level also does the ones below it): PECKISH (over 10) with food in the personal inventory → ConsumeAction. HUNGRY (over 30), off duty, standing in a restaurant → OrderFoodAction (see "Ordering food" below), at most once per 60 ticks. FAMISHED (over 50) with no food on them and no recent failed FOOD search → once the WorkAction `canStopNow()`, end it like at shift end and queue FoodSearchAction (nearest remembered restaurant first, then storage via SearchAction; found food goes into the inventory). While a food search is due or running: no sleeping at home, no new work, no recreation.
 0. **Leave recreation:** tired → end RecreationAction and go home; work due → end it.
 1. **Sleep:** at home with energy under 1000 (and not already rested enough for work, and not setting out for recreation) → queue SleepAction and stop evaluating. SleepAction wakes the colonist at 900+ energy with work due, or at 1000.
 2. **Early leave:** during the shift, if the WorkAction says `hasNothingLeftToDo()` → `setReminder()`, set `workDone`, go home if tired.
@@ -80,10 +80,19 @@ Work hours are per colonist: `Colonist.getSchedule()` is a `WorkSchedule` (hours
 
 ## BaristaAction decides
 
-1. Assigned building isn't a `Restaurant` → done. A fetch is running, or a move → wait. Shift over → nothing new (the shift can end once nothing is carried).
-2. Not reported yet → Move to the restaurant.
-3. For each ingredient in `menu.ingredientTargets()` the restaurant is short of (and whose class search isn't on cooldown) → `FetchAction(ClassSearch(missing))` into the restaurant's inventory, one at a time.
-4. Fully stocked → back to the restaurant, "Waiting for customers". Serving orders isn't built yet. `canStopNow()` is false while a fetch is carrying.
+1. Assigned building isn't a `Restaurant` → done. A fetch, move or PrepareAction is running → wait.
+2. Orders (from the `BaristaJob`, oldest first), even after the shift ends: WAITING → `PrepareAction` (the item's `getPrepTicks()`; Muffin 10, Smoothie 7); READY → hand over if the customer is still in the restaurant, otherwise the food goes into the restaurant's inventory.
+3. Shift over → nothing new. Not reported yet → Move to the restaurant.
+3b. No orders and HUNGRY or worse, in the restaurant → a free staff meal: `chooseFor(barista, true)` picks it like any order (the `free` flag is where cost will be skipped once money exists), it goes through `ORDER_PLACED` into their own job, is prepared as usual and eaten on the spot.
+4. For each ingredient in `menu.ingredientTargets()` the restaurant is short of (and whose class search isn't on cooldown) → `FetchAction(ClassSearch(missing))` into the restaurant's inventory, one at a time.
+5. Fully stocked → back to the restaurant, "Waiting for customers". `canStopNow()` is false while a fetch is carrying or an order is open.
+
+## Ordering food (`OrderFoodAction`)
+
+1. Find an on-shift barista of this restaurant on the tiles around (gives up after 10 ticks, or if the restaurant can make nothing).
+2. `OrderInteraction` (customer = c1, barista = c2): 5 ticks; the keep-going roll gets +60 (`rollBonus()`), doesn't need social battery (`needsBattery()`), no relationship cooldown. Small relationship change either way: PROXIMITY +1, PLATONIC ± (both friendlinesses) / 40. Completed → `Restaurant.chooseFor(customer)` (most filling item in stock; the place to add money later) and an `ORDER_PLACED` event; `EventManager` calls `Restaurant.placeOrder`, which takes the ingredients out of stock and gives the `Order` to the restaurant and the barista's `BaristaJob`.
+3. Wait for the food up to `60 × (200 + PATIENCE) / 200` ticks; then (or on leaving the building) cancel. A cancelled order that wasn't started gives its ingredients back; one already made stays in the restaurant.
+4. Take the food and `ConsumeAction` it. `FoodSearchAction` orders this way at its restaurant stage and only goes on to storage if the customer wasn't served.
 
 ## FarmAction decides
 

@@ -1,6 +1,7 @@
 package game.windows.buildingPanels;
 
 import game.engine.buildings.Menu;
+import game.engine.buildings.Order;
 import game.engine.buildings.Restaurant;
 import game.engine.colonist.Colonist;
 import game.engine.inventory.items.Item;
@@ -27,6 +28,7 @@ public class RestaurantPanel extends BuildingStatPanel {
     private JPanel menuList;
     private JButton addButton;
     private JPanel stockList;
+    private JPanel orderList;
     private List<Menu.Entry> shownEntries; // menu as the rows show it; rows are only rebuilt when it changes
 
     public RestaurantPanel(Restaurant restaurant) {
@@ -62,6 +64,10 @@ public class RestaurantPanel extends BuildingStatPanel {
         addSection("Ingredient stock");
         stockList = makeList();
         add(stockList);
+
+        addSection("Orders");
+        orderList = makeList();
+        add(orderList);
         rebuildMenu();
     }
 
@@ -87,6 +93,11 @@ public class RestaurantPanel extends BuildingStatPanel {
             int have = building.getInv().getByClass(ingredient).stream().mapToInt(ItemStack::getQuantity).sum();
             stockList.add(makeRow("  " + ingredient.getSimpleName() + "  " + have + " / " + target));
         });
+
+        orderList.removeAll();
+        List<Order> orders = restaurant.getOrders();
+        if (orders.isEmpty()) orderList.add(makeRow("  (none)"));
+        for (Order o : orders) orderList.add(makeRow("  " + o));
 
         revalidate();
         repaint();

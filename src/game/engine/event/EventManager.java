@@ -8,6 +8,7 @@ import game.engine.event.events.ColonistObserveEvent;
 import game.engine.event.events.EnviroDamageEvent;
 import game.engine.event.events.MineDamageEvent;
 import game.engine.event.events.MineObserveEvent;
+import game.engine.event.events.OrderPlacedEvent;
 import game.engine.event.events.ResourceProducedEvent;
 import game.engine.event.events.TileGetNeighboursEvent;
 import game.engine.colonist.ColonistAvatar;
@@ -69,6 +70,10 @@ public class EventManager {
         eventBus.subscribe(GameEventType.MINE_OBSERVE, event -> {
             MineObserveEvent look = (MineObserveEvent) event.data();
             if (game.getMap().getMineMap() != null) game.getMap().getMineMap().observe(look.at(), look.memory());
+        });
+        eventBus.subscribe(GameEventType.ORDER_PLACED, event -> {
+            OrderPlacedEvent placed = (OrderPlacedEvent) event.data();
+            placed.order().getRestaurant().placeOrder(placed.order());
         });
     }
 }

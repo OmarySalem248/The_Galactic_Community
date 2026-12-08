@@ -41,7 +41,7 @@ public abstract class InteractAction  extends MacroAction {
     public boolean claim(long now) {
         synchronized (CLAIM_LOCK) {
             if (c1.isInteractingAt(now) || c2.isInteractingAt(now)) return false;
-            if (!c1.canInteractWith(c2) || !c2.canInteractWith(c1)) return false;
+            if (needsBattery() && (!c1.canInteractWith(c2) || !c2.canInteractWith(c1))) return false;
             if (!rel1.canQueue(this, now) || !rel2.canQueue(this, now)) return false;
             c1.setInteractingUntil(now + duration);
             c2.setInteractingUntil(now + duration);
@@ -76,6 +76,7 @@ public abstract class InteractAction  extends MacroAction {
             // Free both for their next conversation (claim reserved them for the full max duration)
             c1.setInteractingUntil(Long.MIN_VALUE);
             c2.setInteractingUntil(Long.MIN_VALUE);
+            setComplete(true); // so whoever queued it (e.g. OrderFoodAction) can see it's over
             return true;
         }
         return false;
@@ -88,9 +89,15 @@ public abstract class InteractAction  extends MacroAction {
      */
     private int keepGoingRoll() {
         int roll = ThreadLocalRandom.current().nextInt(1, 101);
-        return roll + c1.getPersonality().getTrait(PersonalityTraits.FRIENDLINESS) / 4
+        return roll + rollBonus() + c1.getPersonality().getTrait(PersonalityTraits.FRIENDLINESS) / 4
                 + (rel1.closeness() + rel2.closeness()) / 8;
     }
+
+    /** Added to every keep-going roll; above 0 makes this interaction hard to cut short. */
+    protected int rollBonus() { return 0; }
+
+    /** Whether an empty social battery stops this interaction from starting (see {@link #claim}). */
+    protected boolean needsBattery() { return true; }
 
     /** Social battery each participant loses per tick of this interaction. */
     protected abstract int batteryCostPerTick();
