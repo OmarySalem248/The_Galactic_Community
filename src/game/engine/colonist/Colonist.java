@@ -1,6 +1,7 @@
 package game.engine.colonist;
 
 import game.engine.buildings.EmployingBuilding;
+import game.engine.colonist.effects.EffectsManager;
 import game.engine.buildings.Dwelling;
 import game.engine.colonist.career.ColonistCareer;
 import game.engine.colonist.career.job.Job;
@@ -112,6 +113,17 @@ public class Colonist {
     private Colonist partner;
 
     private int hunger =0;
+    private volatile boolean asleep = false; // mirrors ColonistStatus, for the hunger cap
+
+    // Every energyPerHunger energy spent adds hungerPerStep hunger (energySpent carries the remainder)
+    private int energyPerHunger = 5;
+    private int hungerPerStep = 1;
+    private int energySpent = 0;
+
+    // shortcut: one linear 0..100 bar; to be fleshed out later.
+    private int mood = 100;
+
+    private final EffectsManager effects = new EffectsManager();
 
     private Inventory inv = new Inventory(100);
 
@@ -168,6 +180,21 @@ public class Colonist {
 
     public int getHunger(){return hunger;}
 
+    /** PECKISH: eat food they carry; HUNGRY: order in a restaurant; FAMISHED: go looking for food. */
+    public HungerLevel getHungerLevel() {
+        return switch (Integer.valueOf(hunger)) {
+            case Integer h when h > 50 -> HungerLevel.FAMISHED;
+            case Integer h when h > 30 -> HungerLevel.HUNGRY;
+            case Integer h when h > 10 -> HungerLevel.PECKISH;
+            default                    -> HungerLevel.FED;
+        };
+    }
+
+    public int getMood() { return mood; }
+    public void modMood(int num) { mood = Math.clamp(mood + num, 0, 100); }
+
+    public EffectsManager getEffects() { return effects; }
+
     public int getEnergy() { return energy; }
 
     public void addtendcount(){
@@ -223,7 +250,7 @@ public class Colonist {
 
     }
 
-    public boolean isAlive() { return hp >= 0; }
+    public boolean isAlive() { return hp > 0; }
 
     public void takeDamage(int dmg) {
         hp -= dmg;
@@ -424,6 +451,11 @@ public class Colonist {
     }
 
     public void modEnergy(int num) {
+        if (num < 0) {
+            energySpent -= num;
+            modHunger(energySpent / energyPerHunger * hungerPerStep);
+            energySpent %= energyPerHunger;
+        }
         int newen = energy + num;
         if(newen<1000){
             energy = newen;
@@ -434,8 +466,12 @@ public class Colonist {
     }
 
     public void modHunger(int num){
-        hunger += num;
+        // Hard block: nothing makes a sleeping Utopian famished (over 50)
+        if (asleep && num > 0) num = Math.min(num, Math.max(0, 50 - hunger));
+        hunger = Math.clamp(hunger + num, 0, 100);
     }
+
+    public void setAsleep(boolean asleep) { this.asleep = asleep; }
 
     public int getEffort() {
         return 15*baseProductivity + (age/20) - (energy/100);

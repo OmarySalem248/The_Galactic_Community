@@ -1,0 +1,71 @@
+package game.engine.actions.colonistActions.genericMacroActions;
+
+import game.engine.actions.colonistActions.genericMicroActions.MoveAction;
+import game.engine.actions.colonistActions.genericMicroActions.consumeActions.OrderAction;
+import game.engine.actions.queue.QueuedAction;
+import game.engine.buildings.BuildingType;
+import game.engine.colonist.ActionManager;
+import game.engine.colonist.memory.search.TypeSearch;
+import game.engine.inventory.items.ItemStack;
+import game.engine.inventory.items.ItemType;
+import game.engine.map.tiles.BuildingSnapshot;
+import game.engine.map.tiles.Coords;
+
+import java.util.EnumSet;
+
+/**
+ * A famished Utopian looking for food: the nearest remembered restaurant first, then storage.
+ * Food found in storage goes into their own inventory, where the hunger check eats it.
+ * A failed storage search is recorded in memory (FOOD), which puts searching on cooldown.
+ */
+public class FoodSearchAction extends MacroAction {
+
+    private enum Stage { RESTAURANT, STORAGE }
+
+    private Stage stage = Stage.RESTAURANT;
+    private final BuildingSnapshot restaurant;
+    private boolean ordered = false;
+    private SearchAction search;
+
+    public FoodSearchAction(ActionManager colonist) {
+        super("Looking for food", colonist);
+        restaurant = colonist.getMemoryMap().nearestBuilding(
+                EnumSet.of(BuildingType.RESTRAUNT), colonist.getCurrentTile().getCoords());
+        if (restaurant == null) stage = Stage.STORAGE;
+    }
+
+    @Override
+    public void updateQueue() {
+        switch (stage) {
+            case RESTAURANT -> {
+                if (!colonistam.getCurrentTile().same(restaurant.coords())) {
+                    if (!getMicroQueue().isQueued(MoveAction.class)) {
+                        queueAction(new QueuedAction(new MoveAction(colonistam, restaurant.coords()), 30, false, true));
+                    }
+                    return;
+                }
+                if (!ordered) {
+                    queueAction(new QueuedAction(new OrderAction(colonistam), 30, true, false));
+                    ordered = true;
+                    return;
+                }
+                if (getMicroQueue().isQueued(OrderAction.class)) return;
+                // Nobody serves orders yet, so carry on to storage
+                stage = Stage.STORAGE;
+            }
+            case STORAGE -> {
+                if (search == null) {
+                    Coords here = colonistam.getCurrentTile().getCoords();
+                    search = new SearchAction(colonistam, new TypeSearch(3, here, here, ItemType.FOOD), true);
+                    queueAction(new QueuedAction(search, 30, true, false));
+                    return;
+                }
+                if (!search.getComplete()) return;
+                for (ItemStack s : search.getDelivery().getItems()) {
+                    colonist.getInventory().add(s.getItem(), s.getQuantity());
+                }
+                setComplete(true);
+            }
+        }
+    }
+}

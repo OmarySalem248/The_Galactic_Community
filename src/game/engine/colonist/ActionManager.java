@@ -1,6 +1,9 @@
 package game.engine.colonist;
 import game.engine.actions.colonistActions.genericMicroActions.*;
 import game.engine.actions.colonistActions.genericMicroActions.consumeActions.ConsumeAction;
+import game.engine.actions.colonistActions.genericMicroActions.consumeActions.OrderAction;
+import game.engine.actions.colonistActions.genericMacroActions.FoodSearchAction;
+import game.engine.colonist.effects.*;
 
 
 
@@ -48,6 +51,12 @@ public class ActionManager {
 
     /** Ticks per +1 social battery while alone. TODO author: placeholder rate. */
     private static final int BATTERY_RECHARGE_INTERVAL = 10;
+
+    private static final int PRIORITY_FOOD = 12;   // over moves home (10) and work
+    private static final int HUNGER_INTERVAL = 30;        // ticks per +1 hunger
+    private static final int HUNGER_INTERVAL_ASLEEP = 90; // ticks per +1 hunger while asleep
+    private static final int ORDER_COOLDOWN = 60;  // ticks between orders at a restaurant
+    private long lastOrderTick = -ORDER_COOLDOWN;
 
     private RecreationAction recreation = null;
 
@@ -110,6 +119,13 @@ public class ActionManager {
             colonist.rechargeSocialBattery(1);
         }
 
+        // Hunger rises over time (and with energy spent, see Colonist.modEnergy); a third as fast
+        // asleep, where Colonist.modHunger also stops it at 50 (never famished in bed)
+        int hungerInterval = status().getIsAsleep() ? HUNGER_INTERVAL_ASLEEP : HUNGER_INTERVAL;
+        if (time.tick() % hungerInterval == 0) colonist.modHunger(1);
+        updateHungerEffect(time);
+        colonist.getEffects().tick(colonist, time.tick());
+
         if (!status().getIsAsleep()) {
             evaluatePriorities(time);
 
@@ -137,14 +153,50 @@ public class ActionManager {
         boolean onDuty = status().getshouldWork() && !workDone;
         boolean tired = isTired(time);
 
-        // -1. Collapsed: sleep on the spot. Exhausted: head home, even mid-shift
-        // (the move outranks work, so the WorkAction just waits until they've slept).
+        // -1. Collapsed: sleep on the spot, food or not
         Tiredness tiredness = colonist.getTiredness();
         if (tiredness == Tiredness.COLLAPSED && !queue.isQueued(SleepAction.class)) {
             queue.add(new QueuedAction(new ExhaustionSleepAction(this), Integer.MAX_VALUE, false, true));
             return;
         }
         boolean exhausted = tiredness == Tiredness.EXHAUSTED || tiredness == Tiredness.COLLAPSED;
+
+        // Hunger: each level also does what the levels below it do
+        HungerLevel hunger = colonist.getHungerLevel();
+        boolean hasFood = colonist.getInventory().hasType(ItemType.FOOD);
+        boolean seekingFood = queue.isQueued(FoodSearchAction.class);
+        if (hunger.compareTo(HungerLevel.PECKISH) >= 0 && hasFood && !queue.isQueued(ConsumeAction.class)) {
+            List<ItemStack> food = colonist.getInventory().getByType(ItemType.FOOD);
+            queue.add(new QueuedAction(
+                    new ConsumeAction(this, (Consumable) food.get(0).getItem()),
+                    PRIORITY_WORK, true, false));
+            colonist.getInventory().remove(food.get(0).getItem(), 1);
+        }
+        Building here = getCurrentTile().getBuilding();
+        if (hunger.compareTo(HungerLevel.HUNGRY) >= 0 && !seekingFood
+                && here != null && here.getBType() == BuildingType.RESTRAUNT
+                && time.tick() - lastOrderTick >= ORDER_COOLDOWN) {
+            queue.add(new QueuedAction(new OrderAction(this), PRIORITY_WORK, true, false));
+            lastOrderTick = time.tick();
+        }
+        // Famished with nothing on them: go looking, even mid-shift (once the work can be put down).
+        // Not while a recent search came up empty; then the hunger effect applies instead.
+        if (hunger == HungerLevel.FAMISHED && !hasFood && !seekingFood
+                && !memory.isTypeOnCooldown(ItemType.FOOD, time.tick())) {
+            WorkAction work = queue.getWork();
+            if (work == null || work.canStopNow()) {
+                if (work != null) {
+                    if (work.setReminder(colonist.getAssignedBuilding())) workDone = true;
+                    work.setComplete(true);
+                }
+                if (recreation != null) recreation.setComplete(true);
+                queue.add(new QueuedAction(new FoodSearchAction(this), PRIORITY_FOOD, false, true));
+            }
+            seekingFood = true; // also while waiting to put work down: no sleeping, no new work
+        }
+
+        // Exhausted: head home, even mid-shift (the move outranks work, so the WorkAction waits).
+        // After the hunger check: finding food comes first (goHome stands down during a food search).
         if (exhausted && !status().getatHome()) goHome();
 
         // 0. Leave recreation when tired (home to sleep) or when work is due
@@ -159,7 +211,7 @@ public class ActionManager {
         // otherwise a colonist at home sleeps/wakes every tick and never leaves for work.
         // Nor while just setting out for recreation (energy is still under 1000 at the door).
         boolean restedForWork = colonist.getEnergy() >= 900 && status().getshouldWork() && !workDone;
-        if (status().getatHome() && colonist.getEnergy() < 1000 && !restedForWork
+        if (status().getatHome() && colonist.getEnergy() < 1000 && !restedForWork && !seekingFood
                 && !queue.isQueued(SleepAction.class) && !queue.isQueued(RecreationAction.class)) {
             Tile homeTile = getFirstTile(colonist.getDwelling());
             queue.add(new QueuedAction(
@@ -194,29 +246,17 @@ public class ActionManager {
         }
 
         // 5. Work
-        if (status().getshouldWork() && !exhausted
+        if (status().getshouldWork() && !exhausted && !seekingFood
                 && !queue.isQueued(WorkAction.class) && !workDone) {
 
             queueWorkAction();
 
         }
 
-
-        // 6. Hunger
-        if (colonist.getHunger() > 40 && !queue.isQueued(ConsumeAction.class)) {
-            List<ItemStack> food = colonist.getInventory().getByType(ItemType.FOOD);
-            if (food != null && !food.isEmpty()) {
-                queue.add(new QueuedAction(
-                        new ConsumeAction(this, (Consumable) food.get(0).getItem()),
-                        PRIORITY_WORK, true, false));
-                colonist.getInventory().remove(food.get(0).getItem(), 1);
-            }
-        }
-
         // 7. Recreation: off duty, not tired, and not still wrapping up a shift
         // (after an early leave the WorkAction stays queued, as it did when they walked home)
         boolean wrappingUp = !workDone && queue.isQueued(WorkAction.class);
-        if (!onDuty && !wrappingUp && !queue.isQueued(RecreationAction.class)) {
+        if (!onDuty && !wrappingUp && !seekingFood && !queue.isQueued(RecreationAction.class)) {
             if (tired) {
                 if (!status().getatHome()) goHome();
             } else {
@@ -227,6 +267,27 @@ public class ActionManager {
         // 8. Social
         checkSocialOpportunities(time);
 
+    }
+
+    /**
+     * Famished and the last food search failed: the hunger effect for this tier (over 90 extreme
+     * starvation, over 75 starvation, else hunger). Gone once hunger is back to 50 or less.
+     */
+    private void updateHungerEffect(GameTime time) {
+        EffectsManager effects = colonist.getEffects();
+        int hunger = colonist.getHunger();
+        if (hunger <= 50) {
+            effects.remove(HungerEffect.class); // fed again (removes the starvation tiers too)
+            return;
+        }
+        // Still famished but searching again: keep whatever effect they have
+        if (!memory.isTypeOnCooldown(ItemType.FOOD, time.tick())) return;
+        HungerEffect tier = hunger > 90 ? new ExtremeStarvationEffect()
+                          : hunger > 75 ? new StarvationEffect()
+                          : new HungerEffect();
+        if (effects.has(tier.getClass())) return;
+        effects.remove(HungerEffect.class);
+        effects.add(tier);
     }
 
     /** Tired enough to head home when off duty: the night threshold only counts from 22:00 to 06:00. */
@@ -314,8 +375,8 @@ public class ActionManager {
     // -------------------------------------------------------------------------
     // Sleep
     // -------------------------------------------------------------------------
-    public void sleep() { status().setSleep(true); }
-    public void wake()  { status().setSleep(false); }
+    public void sleep() { status().setSleep(true);  colonist.setAsleep(true); }
+    public void wake()  { status().setSleep(false); colonist.setAsleep(false); }
 
     // -------------------------------------------------------------------------
     // Helpers
@@ -334,6 +395,8 @@ public class ActionManager {
     }
 
     private void goHome() {
+        // Finding food comes first; a queued home move would run alongside the search and fight it
+        if (queue.isQueued(FoodSearchAction.class)) return;
         Tile homeTile = getFirstTile(colonist.getDwelling());
         if (homeTile != null && !queue.isQueued(MoveAction.class)) {
             queue.add(new QueuedAction(new MoveAction(this, homeTile.getCoords()), PRIORITY_MOVE, false, true));

@@ -12,7 +12,7 @@ public class UtopiaBar extends Item implements Consumable {
 
     @Override
     public void consume(Colonist colonist) {
-
+        colonist.modHunger(-10);
     }
 
     @Override

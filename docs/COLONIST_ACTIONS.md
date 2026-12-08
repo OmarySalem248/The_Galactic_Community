@@ -41,14 +41,19 @@ Every tick, a colonist's `ActionManager` picks what matters and ticks its queue.
 
 ## `evaluatePriorities()`, in order
 
-0. **Leave recreation:** tired (energy under 400 + 2 x age) → end RecreationAction and go home; work due → end it.
+Tiredness is a `Tiredness` level from `Colonist.getTiredness()`: NIGHT_TIRED (energy under 400 + 2 x age, counts only 22:00-06:00), TIRED (under 200 + 2 x age), EXHAUSTED (under 100 + 2 x age), COLLAPSED (under 100). "Tired" below means NIGHT_TIRED at night or worse.
+
+- **Collapsed / exhausted:** COLLAPSED → ExhaustionSleepAction on the spot (wakes at 150 + 2 x age) and stop evaluating. EXHAUSTED → go home, even mid-shift.
+- **Hunger** (`HungerLevel` from `Colonist.getHungerLevel()`; each level also does the ones below it): PECKISH (over 10) with food in the personal inventory → ConsumeAction. HUNGRY (over 30) standing in a restaurant → OrderAction (a dead end until baristas exist), at most once per 60 ticks. FAMISHED (over 50) with no food on them and no recent failed FOOD search → once the WorkAction `canStopNow()`, end it like at shift end and queue FoodSearchAction (nearest remembered restaurant first, then storage via SearchAction; found food goes into the inventory). While a food search is due or running: no sleeping at home, no new work, no recreation.
+0. **Leave recreation:** tired → end RecreationAction and go home; work due → end it.
 1. **Sleep:** at home with energy under 1000 (and not already rested enough for work, and not setting out for recreation) → queue SleepAction and stop evaluating. SleepAction wakes the colonist at 900+ energy with work due, or at 1000.
 2. **Early leave:** during the shift, if the WorkAction says `hasNothingLeftToDo()` → `setReminder()`, set `workDone`, go home if tired.
 3. **Shift over:** outside work hours, once `canStopNow()` → `setReminder()` (sets `workDone` if it returns true), complete the work, go home if tired.
-4. **Work:** in work hours, with no WorkAction queued and `!workDone` → build one from `profession.getWorkAction()` by reflection and queue it.
-5. **Hunger:** hunger over 40 and food in the personal inventory → queue a ConsumeAction.
-6. **Recreation:** off duty and not wrapping up a shift. Tired → go home. Otherwise head for the nearest remembered Park or Cafe (RecreationAction); none remembered → record a failed search (6-hour cooldown) and go home.
-7. **Social:** every even hour, an interaction with someone on a nearby tile in the same building (or both outdoors): CoworkerInteract if both are in their shared workplace, otherwise ChitChatAction. Needs both social batteries above 0, unless they are spouses or family.
+4. **Work:** in work hours, not exhausted, with no WorkAction queued and `!workDone` → build one from `profession.getWorkAction()` by reflection and queue it.
+5. **Recreation:** off duty and not wrapping up a shift. Tired → go home. Otherwise head for the nearest remembered building of a `BuildingType.RECREATION` type (Park, Cafe) (RecreationAction); none remembered → record a failed search (6-hour cooldown) and go home.
+6. **Social:** each tick, an interaction with someone on a nearby tile in the same building (or both outdoors): CoworkerInteract if both are in their shared workplace, otherwise ChitChatAction. Needs both social batteries above 0 (unless spouses or family), and the pair's `Relationship` cooldown for that interaction to have passed.
+
+Outside `evaluatePriorities` (every tick, asleep too): +1 hunger every 30 ticks, every 90 while asleep (and +1 per 5 energy spent, in `Colonist.modEnergy`). While asleep `Colonist.modHunger` won't raise hunger past 50, so nobody becomes famished in bed. Then `updateHungerEffect()` and the colonist's `EffectsManager` tick. FAMISHED with a failed FOOD search gives HungerEffect (−1 mood / 60 ticks), over 75 StarvationEffect (also −1 health / 60 ticks), over 90 ExtremeStarvationEffect (−2 health / 30 ticks instead); removed once hunger is 50 or less.
 
 ## Social battery
 
