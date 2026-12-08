@@ -36,6 +36,20 @@ class WorkScheduleTest {
     }
 
     @Test
+    void singleHoursCanBeToggled() {
+        WorkSchedule s = new Builder().defaultSchedule();
+        s.setHour(2, 12, false); // a lunch break on weekday 2
+        assertTrue(s.isWorkTime(at(2, 11)));
+        assertFalse(s.isWorkTime(at(2, 12)));
+        assertTrue(s.isWorkTime(at(2, 13)));
+        assertTrue(s.isWorkTime(at(3, 12)), "other days untouched");
+
+        s.setHour(0, 3, true); // a night shift hour on a day off
+        assertTrue(s.isWorking(0, 3));
+        assertFalse(s.isWorking(0, 4));
+    }
+
+    @Test
     void eachColonistHasTheirOwnTimetable() {
         Profession barista = new Barista();
         Colonist a = new Colonist(null, "A", 'F');

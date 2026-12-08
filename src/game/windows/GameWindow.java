@@ -45,7 +45,7 @@ public class GameWindow {
         statsRow.add(gameUpdate);
         statsRow.add(Box.createVerticalStrut(5));
 
-        JComboBox<String> viewDropdown = new JComboBox<>(new String[]{"Map", "Relationships"});
+        JComboBox<String> viewDropdown = new JComboBox<>(new String[]{"Map", "Relationships", "Advanced Stats"});
         JPanel viewRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 5));
         viewRow.add(new JLabel("View:"));
         viewRow.add(viewDropdown);
@@ -56,12 +56,14 @@ public class GameWindow {
         // ----- Center Panel -----
         RelationshipPanel relPanel = new RelationshipPanel(game);
         game.getClock().addTickListener(relPanel);
-        colonistWindow = new ColonistsWindow(game, relPanel);
+        AdvancedStatsPanel statsPanel = new AdvancedStatsPanel(game);
+        colonistWindow = new ColonistsWindow(game, relPanel, statsPanel);
         mapPanel = new MapPanel(game, this, game.getClock());
 
         JPanel cardPanel = new JPanel(new CardLayout());
         cardPanel.add(mapPanel, "Map");
         cardPanel.add(relPanel, "Relationships");
+        cardPanel.add(statsPanel, "Advanced Stats");
 
         viewDropdown.addActionListener(e -> {
             CardLayout cl = (CardLayout) cardPanel.getLayout();

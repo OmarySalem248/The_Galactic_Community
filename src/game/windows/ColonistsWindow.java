@@ -16,6 +16,7 @@ public class ColonistsWindow extends JPanel {
     private final Game game;
     private final ColonyLeadership leadership;
     private final RelationshipPanel relPanel;
+    private final AdvancedStatsPanel statsPanel;
 
     private final JComboBox<Colonist> colonistDropdown;
     private final JComboBox<String>   buildingDropdown;
@@ -35,10 +36,11 @@ public class ColonistsWindow extends JPanel {
     private boolean updatingDropdown           = false;
     private boolean updatingProfessionDropdown = false;
 
-    public ColonistsWindow(Game game, RelationshipPanel relPanel) {
+    public ColonistsWindow(Game game, RelationshipPanel relPanel, AdvancedStatsPanel statsPanel) {
         this.game       = game;
         this.leadership = game.getColony().getLeadership();
         this.relPanel   = relPanel;
+        this.statsPanel = statsPanel;
 
         setLayout(new GridBagLayout());
         setPreferredSize(new Dimension(320, 0));
@@ -160,6 +162,7 @@ public class ColonistsWindow extends JPanel {
             ageLabel.setText(selected.getAge() + " Years " + selected.getAgeMonths() + " Months");
             colonistUpdate.setText(selected.getStatus());
             relPanel.updateTable(selected);
+            statsPanel.showColonist(selected);
             // Inventory
             StringBuilder inv = new StringBuilder();
             if (selected.getInventory().isEmpty()) {
