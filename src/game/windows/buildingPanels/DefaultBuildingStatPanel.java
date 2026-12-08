@@ -1,6 +1,7 @@
 package game.windows.buildingPanels;
 
 import game.engine.buildings.Building;
+import game.engine.buildings.EmployingBuilding;
 import game.engine.colonist.Colonist;
 import game.engine.inventory.items.ItemStack;
 import game.windows.buildingPanels.BuildingStatPanel;
@@ -32,6 +33,7 @@ public class DefaultBuildingStatPanel extends BuildingStatPanel {
         invList = makeList();
         add(invList);
 
+        if (!(building instanceof EmployingBuilding)) return; // nobody works here
         add(Box.createVerticalStrut(8));
         add(makeSeparator());
         add(Box.createVerticalStrut(8));
@@ -47,7 +49,6 @@ public class DefaultBuildingStatPanel extends BuildingStatPanel {
     public void refresh() {
         // Snapshot live lists — the clock threads mutate them while Swing reads
         List<ItemStack> stacks = new ArrayList<>(building.getInv().getStacks());
-        List<Colonist> colonists = new ArrayList<>(building.getColonists());
 
         invList.removeAll();
         if (stacks.isEmpty()) {
@@ -56,11 +57,14 @@ public class DefaultBuildingStatPanel extends BuildingStatPanel {
             for (ItemStack stack : stacks) invList.add(makeRow("  " + stack));
         }
 
-        colonistList.removeAll();
-        if (colonists.isEmpty()) {
-            colonistList.add(makeRow("  (none)"));
-        } else {
-            for (Colonist c : colonists) colonistList.add(makeRow("  " + c.getName()));
+        if (building instanceof EmployingBuilding employing) {
+            List<Colonist> colonists = new ArrayList<>(employing.getColonists());
+            colonistList.removeAll();
+            if (colonists.isEmpty()) {
+                colonistList.add(makeRow("  (none)"));
+            } else {
+                for (Colonist c : colonists) colonistList.add(makeRow("  " + c.getName()));
+            }
         }
 
         revalidate(); // row count can change

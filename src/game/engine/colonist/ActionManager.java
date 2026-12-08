@@ -12,7 +12,6 @@ import game.engine.actions.colonistActions.genericMacroActions.RecreationAction;
 import game.engine.actions.interactions.ChitChatAction;
 import game.engine.actions.interactions.CoworkerInteract;
 import game.engine.actions.interactions.InteractAction;
-import game.engine.buildings.Recreation;
 import game.engine.colonist.memory.search.SearchResult;
 import game.engine.map.tiles.BuildingSnapshot;
 import game.engine.actions.queue.ActionQueue;
@@ -245,7 +244,7 @@ public class ActionManager {
     /** Head for the nearest remembered park or cafe; with none in memory, go home. */
     private void seekRecreation(GameTime time) {
         // Memory first, so a park or cafe spotted since a failed search is used straight away
-        BuildingSnapshot venue = getMemoryMap().nearestBuilding(Recreation.TYPES, getCurrentTile().getCoords());
+        BuildingSnapshot venue = getMemoryMap().nearestBuilding(BuildingType.RECREATION, getCurrentTile().getCoords());
         if (venue == null) {
             if (!memory.isRecreationOnCooldown(time.tick())) {
                 memory.recordRecreationSearch(SearchResult.FAILED, time.tick(), null);

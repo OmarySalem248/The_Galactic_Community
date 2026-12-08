@@ -98,8 +98,8 @@ public class Colony {
 
         for (Colonist c : colonists) {
             for(Building b :buildings) {
-                if (b.isJobCompatible(c) && b.getColonists().size() < b.getColonlimit()) {
-                    AssignAction assign = new AssignAction(c,b);
+                if (b instanceof EmployingBuilding e && e.canAssign(c) && e.hasVacancy()) {
+                    AssignAction assign = new AssignAction(c,e);
                     assign.execute(this);
 
                 }

@@ -8,7 +8,7 @@ import game.engine.inventory.items.resources.Wood;
 public class House extends Dwelling{
     public House() {
 
-        super("House", 5, 5, Integer.MAX_VALUE,null,2, 400);
+        super("House", 5, 5, 2, 400);
 
     }
     @Override

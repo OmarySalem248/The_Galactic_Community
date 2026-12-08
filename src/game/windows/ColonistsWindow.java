@@ -2,6 +2,7 @@ package game.windows;
 
 import game.engine.actions.colonyActions.AssignAction;
 import game.engine.buildings.Building;
+import game.engine.buildings.EmployingBuilding;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.career.profession.ProfessionRegistry;
 import game.engine.Game;
@@ -180,7 +181,8 @@ public class ColonistsWindow extends JPanel {
 
             buildingDropdown.removeAllItems();
             buildingDropdown.addItem("Unassigned");
-            for (Building b : game.getColony().getBuildings()) buildingDropdown.addItem(b.getName());
+            for (Building b : game.getColony().getBuildings())
+                if (b instanceof EmployingBuilding) buildingDropdown.addItem(b.getName());
             buildingDropdown.setSelectedItem(
                     selected.getAssignedBuilding() != null ? selected.getAssignedBuilding().getName() : "Unassigned"
             );
@@ -203,7 +205,7 @@ public class ColonistsWindow extends JPanel {
         if (newProfessionName == null || newProfessionName.equals(selected.getProfession().getName())) return;
 
         selected.setProfession(ProfessionRegistry.get(newProfessionName));
-        if (selected.getAssignedBuilding() != null && !selected.getAssignedBuilding().isJobCompatible(selected))
+        if (selected.getAssignedBuilding() != null && !selected.getAssignedBuilding().canAssign(selected))
             selected.unassignBuilding();
 
         updateColonistStats();
@@ -215,10 +217,10 @@ public class ColonistsWindow extends JPanel {
         if (selected == null) return;
 
         String chosen = (String) buildingDropdown.getSelectedItem();
-        Building building = null;
+        EmployingBuilding building = null;
         if (!"Unassigned".equals(chosen)) {
             for (Building b : game.getColony().getBuildings()) {
-                if (b.getName().equals(chosen)) { building = b; break; }
+                if (b instanceof EmployingBuilding e && e.getName().equals(chosen)) { building = e; break; }
             }
         }
 

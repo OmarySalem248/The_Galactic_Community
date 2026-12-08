@@ -4,9 +4,6 @@ package game.engine.buildings;
 public abstract class StorageFacility extends Building {
 
     public StorageFacility(String name, int storage) {
-        super(name, Integer.MAX_VALUE, null, storage, BuildingType.STORAGE);
+        super(name, storage, BuildingType.STORAGE);
     }
-
-    @Override
-    public BuildCategory getCategory() { return BuildCategory.MISC; }
 }

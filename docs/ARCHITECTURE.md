@@ -37,7 +37,7 @@ All code sits under `src/game`, about 11,300 lines of Java in two top-level pack
 | `engine.colonist.career` | Professions and jobs | `Profession`, `ProfessionRegistry`, `Farmer`, `Builder`, `Woodcutter`, `Miner`, `TribeLeader`, `Job` |
 | `engine.colonist.personality` | Traits and preset personalities | `Personality`, `PersonalityTraits`, `PersonalityFactory` |
 | `engine.actions` | Everything a colonist or the colony can do | `ActionQueue`, `QueuedAction`, macro, micro, work and interaction actions |
-| `engine.buildings` | Base building classes, the build menu and construction projects (`projects`); concrete buildings in `workplaces` (Farm, Mine, Lumber Mill, Engineering Hub, Tribe Centre, plant incubators), `dwelling` (House), `recreation` (Cafe, Park) and `misc` (Storage) | `Building`, `Workplace`, `Dwelling`, `StorageFacility`, `Farm`, `EngineeringHub`, `BuildingProject`, `PlantIncubater` |
+| `engine.buildings` | Base building classes, the build menu and construction projects (`projects`); concrete buildings in `workplaces` (Farm, Mine, Lumber Mill, Engineering Hub, Tribe Centre, plant incubators), `dwelling` (House), `recreation` (Cafe, Park) and `misc` (Storage) | `Building`, `EmployingBuilding`, `Dwelling`, `StorageFacility`, `Farm`, `EngineeringHub`, `BuildingProject`, `PlantIncubater` |
 | `engine.environment` | Trees and other map objects | `EnviroObject`, `Tree`, `OakTree`, `BirchTree`, `GrowingTree` |
 | `engine.mine` | The invisible 3D mine | `MineMap`, `MineTile`, `CaveTile`, `MineTileGen` |
 | `engine.inventory` | Items, stacks, inventories and deliveries | `Item`, `ItemStack`, `Inventory`, `Delivery`, `ColonyInvMap`, `Resources` |
@@ -117,7 +117,7 @@ Goods moved for work travel in a `Delivery`, kept apart from the colonist's own 
 
 ### Buildings and construction
 
-`Building` has a worker limit, a compatible profession, a storage size, a type and a build-menu category. Subclasses are workplaces (Farm, Lumber Mill, Mine, Engineering Hub, Tribe Centre), dwellings (House), storage and recreation (Park, Cafe).
+`Building` has a storage size and a `BuildingType` (workplace, restaurant, social, dwelling, storage, government); the type also decides its build-menu category, and `BuildingType.RECREATION` is what colonists look for when relaxing, so a Cafe and a Park look the same to them. Buildings people can be assigned to work at extend `EmployingBuilding`, which adds the worker list, a worker limit and each building's own `canAssign(Colonist)` rule (Farm, Lumber Mill, Mine, Engineering Hub, Tribe Centre). Dwellings (House), storage and recreation (Park, Cafe) are plain buildings with no workers.
 
 A `BuildingProject` lives on the Engineering Hub. Builders claim missing materials so two never fetch the same thing, deliver them into the project, then do the work: 0.5 work ticks per unit of material weight. When it finishes, a `BUILDING_COMPLETE` event places the building on the map.
 

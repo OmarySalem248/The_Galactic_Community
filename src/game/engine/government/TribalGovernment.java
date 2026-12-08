@@ -1,6 +1,7 @@
 package game.engine.government;
 
 import game.engine.buildings.Building;
+import game.engine.buildings.EmployingBuilding;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.career.profession.*;
 import game.engine.Colony;
@@ -40,7 +41,7 @@ public class TribalGovernment extends Government {
             if (c.getAssignedBuilding() != null) continue;
 
             if (needFarmers) {
-                Building vac = findVac("Farm");
+                EmployingBuilding vac = findVac("Farm");
                 if(vac != null){
                     c.setProfession(new Farmer());
                     assignToBuilding(c,vac);
@@ -49,16 +50,16 @@ public class TribalGovernment extends Government {
         }
     }
 
-    private Building findVac(String buildingType){
+    private EmployingBuilding findVac(String buildingType){
         for (Building b : colony.getBuildings()) {
-            if (b.getName().contains(buildingType) && b.hasVacancy()) {
-                return b;
+            if (b instanceof EmployingBuilding e && e.getName().contains(buildingType) && e.hasVacancy()) {
+                return e;
             }
         }
         return null;
     }
 
-    private void assignToBuilding(Colonist c, Building b) {
+    private void assignToBuilding(Colonist c, EmployingBuilding b) {
         c.assignBuilding(b);
         if(c.getEnergy()<5){
             c.feedExtra(5);

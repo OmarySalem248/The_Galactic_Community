@@ -19,7 +19,7 @@ Hierarchy rule: colonists must not reference `Colony` or the real `GameMap` dire
 
 ## 3. Core classes
 
-- **`EngineeringHub`** (a `Workplace`, 4 builders). Keeps projects in a `Map<Progress, List<BuildingProject>>` plus a completed list. All methods are `synchronized`.
+- **`EngineeringHub`** (an `EmployingBuilding`, 4 builders). Keeps projects in a `Map<Progress, List<BuildingProject>>` plus a completed list. All methods are `synchronized`.
   - `addProject(project)`: adds to COLLECTING.
   - `advanceProject(project, Progress)`: moves it to another list (DONE delegates to `completeProject`).
   - `completeProject(project)`: removes it from the lists, sets DONE, records it as completed.

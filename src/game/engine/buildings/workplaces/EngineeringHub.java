@@ -1,26 +1,31 @@
 package game.engine.buildings.workplaces;
 
-import game.engine.buildings.Workplace;
+import game.engine.buildings.BuildingType;
+import game.engine.buildings.EmployingBuilding;
 
 import game.engine.buildings.projects.BuildingProject;
 import game.engine.buildings.projects.Progress;
+import game.engine.colonist.Colonist;
 import game.engine.colonist.career.profession.Builder;
 import game.engine.inventory.items.resources.Stone;
 import game.engine.inventory.items.resources.Wood;
 
 import java.util.*;
 
-public class EngineeringHub extends Workplace {
+public class EngineeringHub extends EmployingBuilding {
 
     private final Map<Progress, List<BuildingProject>> projects = new HashMap<>();
     private final List<BuildingProject> completedProjects = new ArrayList<>();
 
     public EngineeringHub() {
-        super("Engineering Hub", 4, Builder.class, 1000);
+        super("Engineering Hub", 4, 1000, BuildingType.WORKPLACE);
         for (Progress p : Progress.values()) {
             projects.put(p, new ArrayList<>());
         }
     }
+
+    @Override
+    public boolean canAssign(Colonist c) { return c.getProfession() instanceof Builder; }
 
     @Override
     public void setNeededRes() {

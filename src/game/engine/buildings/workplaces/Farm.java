@@ -1,6 +1,7 @@
 package game.engine.buildings.workplaces;
 
-import game.engine.buildings.Workplace;
+import game.engine.buildings.BuildingType;
+import game.engine.buildings.EmployingBuilding;
 
 import game.engine.colonist.career.job.FarmJob;
 import game.engine.colonist.Colonist;
@@ -16,20 +17,23 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class Farm extends Workplace {
+public class Farm extends EmployingBuilding {
 
     private final ArrayList<PlantIncubater> incubaters      = new ArrayList<>(200);
     private final ArrayList<PlantIncubater> freeIncubaters  = new ArrayList<>(200);
     private final ArrayList<PlantIncubater> activeIncubaters = new ArrayList<>();
 
     public Farm() {
-        super("Farm", 2, Farmer.class, 500);
+        super("Farm", 2, 500, BuildingType.WORKPLACE);
         for (int i = 0; i < 10; i++) {
             PlantIncubater inc = new PlantIncubater();
             incubaters.add(inc);
             freeIncubaters.add(inc);
         }
     }
+
+    @Override
+    public boolean canAssign(Colonist c) { return c.getProfession() instanceof Farmer; }
     @Override
     public void setNeededRes() {
         addNeededRes(new Wood(),5);

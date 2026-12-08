@@ -1,5 +1,6 @@
 package game.engine.time;
 
+import game.engine.buildings.EmployingBuilding;
 import game.engine.colonist.ColonistAvatar;
 import game.engine.Game;
 import game.engine.map.GameMap;
@@ -46,7 +47,9 @@ class ConflictGraphTest {
     @Test
     void aColonistSharingKeysWithTwoGroupsMergesThem() {
         ColonistAvatar a = avatars.get(0), b = avatars.get(1), c = avatars.get(2);
-        var building = map.getBuildings().getFirst();
+        EmployingBuilding building = map.getBuildings().stream()
+                .filter(EmployingBuilding.class::isInstance).map(EmployingBuilding.class::cast)
+                .filter(e -> e.getColonlimit() - e.getColonists().size() >= 2).findFirst().orElseThrow();
         a.getColonist().assignBuilding(building);
         c.getColonist().assignBuilding(building);
         assertSame(building, c.getColonist().getAssignedBuilding());

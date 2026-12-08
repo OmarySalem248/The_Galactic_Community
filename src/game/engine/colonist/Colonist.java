@@ -1,6 +1,6 @@
 package game.engine.colonist;
 
-import game.engine.buildings.Building;
+import game.engine.buildings.EmployingBuilding;
 import game.engine.buildings.Dwelling;
 import game.engine.colonist.career.ColonistCareer;
 import game.engine.colonist.career.job.Job;
@@ -29,7 +29,7 @@ public class Colonist {
     private int id;
     private int energy;
     private int baseProductivity;
-    private Building assignedBuilding;
+    private EmployingBuilding assignedBuilding;
     private int age;
     private int ageMonths;
     private int hp;
@@ -244,13 +244,13 @@ public class Colonist {
         setEnergy(energy + energyGain);
     }
 
-    public Building getAssignedBuilding() { return assignedBuilding; }
+    public EmployingBuilding getAssignedBuilding() { return assignedBuilding; }
 
 
 
 
-    public void assignBuilding(Building building) {
-        if (building.getColonists().size() < building.getColonlimit()) {
+    public void assignBuilding(EmployingBuilding building) {
+        if (building.hasVacancy()) {
             building.addColonist(this);
             this.assignedBuilding = building;
         }
@@ -318,7 +318,7 @@ public class Colonist {
         career.setCurrentProf(profession);
 
         if (this.getAssignedBuilding() != null &&
-                !this.getAssignedBuilding().isJobCompatible(this)) {
+                !this.getAssignedBuilding().canAssign(this)) {
            this.unassignBuilding();
         }
     }

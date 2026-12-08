@@ -1,5 +1,4 @@
 package game.engine.buildings;
-import game.engine.colonist.career.profession.Profession;
 import game.engine.colonist.Colonist;
 
 import java.awt.*;
@@ -32,25 +31,16 @@ public abstract class Building {
 
     private Coords coords;
     private static final AtomicInteger ID_GENERATOR = new AtomicInteger(0);
-    private Class<? extends Profession> compatibleProfession;
-
-    protected int colonlimit;
-
-    protected ArrayList<Colonist> colonists;
-    protected Profession compatible;
 
     private Inventory neededResources;
 
     private int colony = 0000;
 
 
-    public Building(String name, int limit,Class<? extends Profession> compatible,int storage,BuildingType type) {
+    public Building(String name, int storage, BuildingType type) {
         this.name = name;
-        this.colonlimit= limit;
         this.type = type;
-        this.compatibleProfession = compatible;
         this.inv = new Inventory(storage);
-        colonists = new ArrayList<>();
         this.id = ID_GENERATOR.incrementAndGet();
         File f = new File("Resources/Graphics/" + getClass().getSimpleName() + ".jpg");
         if (f.exists()) {
@@ -78,12 +68,7 @@ public abstract class Building {
     }
 
     public abstract void setNeededRes();
-    public Class<? extends Profession> getCompatible() {
-        return compatibleProfession;
-    }
-    public int getColonlimit(){
-        return colonlimit;
-    }
+
     public Inventory getNeededResources(){
         return neededResources;
     }
@@ -99,18 +84,22 @@ public abstract class Building {
         return coords;
     }
     public String getName() {
-        return name+" "+ colonists.size();
-    }
-    public ArrayList<Colonist> getColonists(){
-        return colonists;
+        return name;
     }
 
     public BuildingType getBType(){
         return type;
     }
 
-    /** Which build-menu category this building is listed under. */
-    public BuildCategory getCategory() { return BuildCategory.MISC; }
+    /** Which build-menu category this building is listed under, from its type. */
+    public BuildCategory getCategory() {
+        return switch (type) {
+            case WORKPLACE, GOVERNMENT -> BuildCategory.WORKPLACES;
+            case RESTRAUNT, SOCIAL     -> BuildCategory.RECREATION;
+            case DWELLING              -> BuildCategory.DWELLINGS;
+            case STORAGE               -> BuildCategory.MISC;
+        };
+    }
 
 
 
@@ -122,25 +111,12 @@ public abstract class Building {
 
     @Override
     public String toString() {
-        return name+colonists.size();
+        return getName();
     }
 
 
-    public boolean isCompatible(Colonist selected) {
-        return (getCompatible() == null||getCompatible().isInstance(selected.getProfession()));
-    }
-    public boolean isJobCompatible(Colonist selected) {
-        if(getCompatible() != null) {
-            return (getCompatible().isInstance(selected.getProfession()));
-        }
-        return false;
-    }
     public Image getImage() {
         return image;
-    }
-
-    public boolean hasVacancy() {
-        return colonists.size() < colonlimit;
     }
 
     public int getId() { return  id;
@@ -153,10 +129,6 @@ public abstract class Building {
 
     public String getType() {
         return name;
-    }
-
-    public void addColonist(Colonist colonist) {
-        this.colonists.add(colonist);
     }
 
     public void setPrefStor(Building stor){
