@@ -24,6 +24,9 @@ import game.engine.buildings.Building;
 import game.engine.buildings.BuildingType;
 import game.engine.colonist.memory.ColonistMemory;
 import game.engine.event.GameEventBus;
+import game.engine.event.timeline.Importance;
+import game.engine.event.timeline.TimelineEntry;
+import game.engine.actions.colonistActions.ColonistAction;
 import game.engine.inventory.items.*;
 import game.engine.inventory.items.consumable.Consumable;
 import game.engine.map.GameMap;
@@ -41,7 +44,7 @@ public class ActionManager {
     private final Colonist colonist;
     private final GameEventBus eventBus;
     private final ColonistMemory memory;
-    private final ActionQueue queue = new ActionQueue();
+    private final ActionQueue queue = new ActionQueue(this);
 
 
     private static final int PRIORITY_SEARCH = 15;
@@ -291,6 +294,24 @@ public class ActionManager {
         if (effects.has(tier.getClass())) return;
         effects.remove(HungerEffect.class);
         effects.add(tier);
+        if (tier instanceof ExtremeStarvationEffect) record(Importance.URGENT, colonist, "is starving to death");
+        else if (tier instanceof StarvationEffect) record(Importance.URGENT, colonist, "has started to starve");
+        else record(Importance.NOTABLE, colonist, "is going hungry");
+    }
+
+    // -------------------------------------------------------------------------
+    // Timeline
+    // -------------------------------------------------------------------------
+    /** Put an entry on the timeline, through the event bus. */
+    public void record(Importance importance, Colonist who, String text) {
+        eventBus.fire(new GameEvent<>(GameEventType.TIMELINE, new TimelineEntry(mentaltime, importance, who, text)));
+    }
+
+    /** Called by this colonist's action queues when an action finishes. */
+    public void recordFinished(ColonistAction action) {
+        String text = action.timelineText();
+        if (text != null) record(action.timelineImportance(), colonist, text);
+        if (action instanceof InteractAction interaction) interaction.recordRelationshipChanges(this);
     }
 
     /** Tired enough to head home when off duty: the night threshold only counts from 22:00 to 06:00. */

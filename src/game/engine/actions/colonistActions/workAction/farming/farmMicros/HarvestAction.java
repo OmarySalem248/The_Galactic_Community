@@ -34,6 +34,11 @@ public class HarvestAction extends MicroAction {
         return yieldWeight(inc) <= inv.getMaxWeight() - inv.getCurrentWeight();
     }
 
+    private String harvested; // set once a harvest goes through
+
+    @Override
+    public String timelineText() { return harvested == null ? null : "harvested " + harvested; }
+
     @Override
     public boolean execute() {
         if (inc.getPlant() == null) { inc.setHarvSched(false); return true; }
@@ -44,6 +49,7 @@ public class HarvestAction extends MicroAction {
         for (ItemStack stack : inc.getPlant().getHarvestYield()) {
             farm.getInv().add(stack.getItem(), stack.getQuantity());
         }
+        harvested = inc.getPlant().getName();
         inc.clear();
         inc.setHarvSched(false);
         return true;

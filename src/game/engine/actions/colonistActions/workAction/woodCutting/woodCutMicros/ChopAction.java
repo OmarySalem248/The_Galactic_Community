@@ -5,6 +5,7 @@ import game.engine.colonist.ActionManager;
 import game.engine.event.events.EnviroDamageEvent;
 import game.engine.event.GameEvent;
 import game.engine.event.GameEventType;
+import game.engine.event.timeline.Importance;
 import game.engine.inventory.Delivery;
 import game.engine.inventory.items.ItemStack;
 import game.engine.map.tiles.EnviroSnapshot;
@@ -33,6 +34,12 @@ public class ChopAction extends MicroAction {
     }
 
     public boolean wasFelled() { return felled; }
+
+    @Override
+    public String timelineText() { return felled ? "felled " + tree.name() : "chopped at " + tree.name(); }
+
+    @Override
+    public Importance timelineImportance() { return felled ? Importance.PERSONAL : Importance.MINUTE; }
 
     @Override
     public boolean execute() {

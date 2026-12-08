@@ -8,6 +8,7 @@ import game.engine.colonist.ActionManager;
 import game.engine.event.events.BuildingCompleteEvent;
 import game.engine.event.GameEvent;
 import game.engine.event.GameEventType;
+import game.engine.event.timeline.Importance;
 
 /**
  * Work on a building project at its site, one unit of work per tick, until it's finished.
@@ -39,7 +40,16 @@ public class ConstructAction extends MicroAction {
             else project.setProgress(Progress.DONE);
             colonistam.getEventBus().fire(new GameEvent<>(GameEventType.BUILDING_COMPLETE,
                     new BuildingCompleteEvent(project)));
+            finished = true;
         }
         return true;
     }
+
+    private boolean finished = false; // this builder completed the project
+
+    @Override
+    public String timelineText() { return finished ? "finished building " + project.getName() : null; }
+
+    @Override
+    public Importance timelineImportance() { return Importance.IMPORTANT; }
 }

@@ -6,6 +6,7 @@ import game.engine.buildings.BuildingType;
 import game.engine.buildings.Restaurant;
 import game.engine.colonist.ActionManager;
 import game.engine.colonist.memory.search.TypeSearch;
+import game.engine.event.timeline.Importance;
 import game.engine.inventory.items.ItemStack;
 import game.engine.inventory.items.ItemType;
 import game.engine.map.tiles.BuildingSnapshot;
@@ -27,6 +28,14 @@ public class FoodSearchAction extends MacroAction {
     private final BuildingSnapshot restaurant;
     private OrderFoodAction order;
     private SearchAction search;
+    private boolean foundNothing = false;
+
+    /** Only a failed search is recorded; finding food shows up as eating. */
+    @Override
+    public String timelineText() { return foundNothing ? "couldn't find any food" : null; }
+
+    @Override
+    public Importance timelineImportance() { return Importance.IMPORTANT; }
 
     public FoodSearchAction(ActionManager colonist) {
         super("Looking for food", colonist);
@@ -73,6 +82,7 @@ public class FoodSearchAction extends MacroAction {
                 for (ItemStack s : search.getDelivery().getItems()) {
                     colonist.getInventory().add(s.getItem(), s.getQuantity());
                 }
+                foundNothing = search.getDelivery().isEmpty();
                 setComplete(true);
             }
         }

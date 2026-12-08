@@ -27,6 +27,9 @@ public class ChitChatAction extends InteractAction {
     }
 
     @Override
+    public String timelineText() { return "chatted with " + c2.getName(); }
+
+    @Override
     protected void onComplete() {
         c1.setStatus("Had a nice chat with " + c2.getName());
         c2.setStatus("Had a nice chat with " + c1.getName());

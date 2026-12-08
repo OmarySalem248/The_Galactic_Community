@@ -32,6 +32,9 @@ public class DeliverAction extends MacroAction {
     public boolean hasLeftovers() { return !delivery.isEmpty(); }
 
     @Override
+    public String timelineText() { return "made a delivery"; }
+
+    @Override
     public void updateQueue() {
         if (getMicroQueue().isQueued(DepositDeliveryAction.class)) return; // let the deposit finish
         if (delivery.isEmpty()) {

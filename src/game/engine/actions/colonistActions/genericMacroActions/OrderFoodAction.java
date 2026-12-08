@@ -41,6 +41,10 @@ public class OrderFoodAction extends MacroAction {
         this.restaurant = restaurant;
     }
 
+    /** Being served shows as eating (ConsumeAction); only a failed visit is recorded here. */
+    @Override
+    public String timelineText() { return served ? null : "left without being served"; }
+
     /** True once the food has been handed over. */
     public boolean wasServed() { return served; }
 

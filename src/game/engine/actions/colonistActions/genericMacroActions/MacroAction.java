@@ -14,7 +14,7 @@ public abstract class MacroAction extends ColonistAction {
     public MacroAction(String name, ActionManager colonist) {
 
         super(name, colonist);
-        this.microQueue = new ActionQueue();
+        this.microQueue = new ActionQueue(colonist);
         this.complete = false;
     }
 

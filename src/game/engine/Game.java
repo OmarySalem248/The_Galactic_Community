@@ -6,6 +6,7 @@ import game.engine.colonist.Colonist;
 import game.engine.colonist.ColonistAvatar;
 import game.engine.event.EventManager;
 import game.engine.event.GameEventBus;
+import game.engine.event.timeline.Timeline;
 import game.engine.inventory.Resources;
 import game.engine.map.tiles.Tile;
 import game.engine.map.GameMap;
@@ -23,6 +24,7 @@ public class Game {
     private final GameEventBus eventBus = new GameEventBus();
 
     private GameClock clock;
+    private final Timeline timeline;
 
     private BuildMode buildMode = new BuildMode();
     private String status;
@@ -50,7 +52,7 @@ public class Game {
         this.status = this.colony.getStatus();
 
         this.clock = new GameClock(this);
-
+        this.timeline = new Timeline(eventBus, clock);
 
     }
 
@@ -72,6 +74,10 @@ public class Game {
     }
     public GameEventBus getEventBus() {
         return eventBus;
+    }
+
+    public Timeline getTimeline() {
+        return timeline;
     }
 
 

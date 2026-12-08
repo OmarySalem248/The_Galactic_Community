@@ -16,6 +16,9 @@ public abstract class WorkAction  extends MacroAction {
      */
     public boolean setReminder(Building building){ return false; }
 
+    @Override
+    public String timelineText() { return "finished work for now"; }
+
     /**
      * Whether this work may be ended right now because the shift is over.
      * False while in the middle of something that mustn't be dropped (e.g. carrying goods).

@@ -25,6 +25,9 @@ public class StoreAction extends MacroAction {
     /** True if this store trip ended because the destination had no room. */
     public boolean wasStorageFull() { return storageFull; }
 
+    @Override
+    public String timelineText() { return storageFull ? "found storage full and took the goods back" : "stored goods"; }
+
     public StoreAction(ActionManager colonist, Building dest, Building origin, ItemType type) {
         super("Store", colonist);
         this.delivery = new Delivery();

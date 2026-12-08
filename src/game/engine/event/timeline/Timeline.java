@@ -1,0 +1,70 @@
+package game.engine.event.timeline;
+
+import game.engine.colonist.Colonist;
+import game.engine.event.GameEventBus;
+import game.engine.event.GameEventType;
+import game.engine.event.events.ColonistMoveEvent;
+import game.engine.time.GameClock;
+import game.engine.time.GameTime;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Everything the colonists do, from TIMELINE events (and COLONIST_MOVE, as Minute entries).
+ * Minute entries go to their own advanced log, so moves never push older main entries out.
+ * Events come from the clock's parallel colonist groups, so every access is synchronized.
+ */
+public class Timeline {
+
+    // shortcut: oldest entries dropped past 5000; persist or page if full history is needed
+    static final int CAP = 5000;
+
+    private final ArrayDeque<TimelineEntry> main = new ArrayDeque<>();
+    private final ArrayDeque<TimelineEntry> advanced = new ArrayDeque<>();
+
+    /** @param clock stamps moves (the move event carries no time); may be null in tests */
+    public Timeline(GameEventBus bus, GameClock clock) {
+        bus.<TimelineEntry>subscribe(GameEventType.TIMELINE, e -> add(e.data()));
+        bus.<ColonistMoveEvent>subscribe(GameEventType.COLONIST_MOVE, e -> add(new TimelineEntry(
+                now(clock), Importance.MINUTE, e.data().avatar().getColonist(),
+                "moved to (" + e.data().to().col + "," + e.data().to().row + ")")));
+    }
+
+    private static GameTime now(GameClock clock) {
+        if (clock == null) return null;
+        return new GameTime(clock.getMinute(), clock.getHour(), clock.getDay(), clock.getWeekday(), (int) clock.getTick());
+    }
+
+    public synchronized void add(TimelineEntry entry) {
+        ArrayDeque<TimelineEntry> log = entry.importance() == Importance.MINUTE ? advanced : main;
+        log.addLast(entry);
+        if (log.size() > CAP) log.removeFirst();
+    }
+
+    /**
+     * Main-log entries at any of {@code levels}, newest first.
+     * @param who only this colonist's entries, or null for everyone
+     */
+    public synchronized List<TimelineEntry> entries(Set<Importance> levels, Colonist who) {
+        return filter(main, levels, who);
+    }
+
+    /** The advanced log (Minute entries), newest first; {@code who} as in {@link #entries}. */
+    public synchronized List<TimelineEntry> minuteEntries(Colonist who) {
+        return filter(advanced, EnumSet.of(Importance.MINUTE), who);
+    }
+
+    private static List<TimelineEntry> filter(ArrayDeque<TimelineEntry> log, Set<Importance> levels, Colonist who) {
+        List<TimelineEntry> out = new ArrayList<>();
+        for (Iterator<TimelineEntry> it = log.descendingIterator(); it.hasNext(); ) {
+            TimelineEntry e = it.next();
+            if (levels.contains(e.importance()) && (who == null || e.colonist() == who)) out.add(e);
+        }
+        return out;
+    }
+}

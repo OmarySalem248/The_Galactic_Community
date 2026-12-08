@@ -1,6 +1,7 @@
 package game.engine.actions.colonistActions.genericMicroActions;
 
 import game.engine.colonist.ActionManager;
+import game.engine.event.timeline.Importance;
 import game.engine.inventory.Inventory;
 import game.engine.inventory.items.Item;
 
@@ -16,6 +17,12 @@ public class PickupAction extends MicroAction {
         this.item     = item;
         this.quantity = quantity;
     }
+
+    @Override
+    public String timelineText() { return "picked up " + quantity + " " + item.getName(); }
+
+    @Override
+    public Importance timelineImportance() { return Importance.MINUTE; }
 
     @Override
     public boolean execute() {

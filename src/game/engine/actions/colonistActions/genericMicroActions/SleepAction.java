@@ -1,6 +1,7 @@
 package game.engine.actions.colonistActions.genericMicroActions;
 
 import game.engine.colonist.ActionManager;
+import game.engine.event.timeline.Importance;
 import game.engine.actions.colonistActions.genericMicroActions.MicroAction;
 
 public class SleepAction  extends MicroAction {
@@ -15,8 +16,14 @@ public class SleepAction  extends MicroAction {
     }
 
     @Override
-    public boolean execute() {
+    public String timelineText() { return "woke up"; }
 
+    /** Timeline entry for dropping off to sleep. */
+    protected void recordFallingAsleep() { record(Importance.PERSONAL, "went to sleep"); }
+
+    @Override
+    public boolean execute() {
+        if (tick == 0) recordFallingAsleep();
         colonistam.sleep();
 
 

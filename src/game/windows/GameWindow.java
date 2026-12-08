@@ -28,7 +28,7 @@ public class GameWindow {
 
         JFrame frame = new JFrame("Utopia");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(1000, 550);
+        frame.setSize(1350, 550);
         frame.setLayout(new BorderLayout(10, 10));
 
         // ----- Top Panel -----
@@ -45,7 +45,7 @@ public class GameWindow {
         statsRow.add(gameUpdate);
         statsRow.add(Box.createVerticalStrut(5));
 
-        JComboBox<String> viewDropdown = new JComboBox<>(new String[]{"Map", "Relationships", "Advanced Stats"});
+        JComboBox<String> viewDropdown = new JComboBox<>(new String[]{"Map", "Relationships", "Advanced Stats", "Advanced Timeline"});
         JPanel viewRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 5));
         viewRow.add(new JLabel("View:"));
         viewRow.add(viewDropdown);
@@ -64,6 +64,7 @@ public class GameWindow {
         cardPanel.add(mapPanel, "Map");
         cardPanel.add(relPanel, "Relationships");
         cardPanel.add(statsPanel, "Advanced Stats");
+        cardPanel.add(new TimelinePanel(game, colonistWindow, true), "Advanced Timeline");
 
         viewDropdown.addActionListener(e -> {
             CardLayout cl = (CardLayout) cardPanel.getLayout();
@@ -73,6 +74,7 @@ public class GameWindow {
         JPanel centerPanel = new JPanel(new BorderLayout(10, 0));
         centerPanel.add(colonistWindow, BorderLayout.WEST);
         centerPanel.add(cardPanel,      BorderLayout.CENTER);
+        centerPanel.add(new TimelinePanel(game, colonistWindow, false), BorderLayout.EAST);
         frame.add(centerPanel, BorderLayout.CENTER);
 
         // ----- Bottom Panel -----

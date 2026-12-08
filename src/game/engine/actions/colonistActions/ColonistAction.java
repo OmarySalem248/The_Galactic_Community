@@ -2,6 +2,7 @@ package game.engine.actions.colonistActions;
 
 import game.engine.colonist.ActionManager;
 import game.engine.colonist.Colonist;
+import game.engine.event.timeline.Importance;
 import game.engine.map.tiles.Tile;
 
 public abstract class ColonistAction {
@@ -32,6 +33,16 @@ public abstract class ColonistAction {
      * Returns true if successful.
      */
     public abstract boolean  execute();
+
+    /** What the timeline says when this finishes, after the colonist's name; null = not recorded. */
+    public String timelineText() { return null; }
+
+    public Importance timelineImportance() { return Importance.PERSONAL; }
+
+    /** Put something on the timeline now (for things other than finishing). */
+    protected void record(Importance importance, String text) {
+        colonistam.record(importance, colonist, text);
+    }
 
     public Tile getDest() {
         return destination;

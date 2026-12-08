@@ -2,6 +2,7 @@ package game.engine.actions.colonistActions.genericMicroActions.consumeActions;
 
 import game.engine.actions.colonistActions.genericMicroActions.MicroAction;
 import game.engine.colonist.ActionManager;
+import game.engine.inventory.items.Item;
 import game.engine.inventory.items.consumable.Consumable;
 
 public class ConsumeAction  extends MicroAction {
@@ -14,6 +15,9 @@ public class ConsumeAction  extends MicroAction {
         this.consumable = consumable;
         this.timetocon = consumable.getTime();
     }
+
+    @Override
+    public String timelineText() { return "ate " + ((Item) consumable).getName(); }
 
     @Override
     public boolean execute() {

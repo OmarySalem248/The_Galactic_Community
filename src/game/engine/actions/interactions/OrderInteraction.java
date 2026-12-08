@@ -8,6 +8,7 @@ import game.engine.event.GameEvent;
 import game.engine.event.GameEventBus;
 import game.engine.event.GameEventType;
 import game.engine.event.events.OrderPlacedEvent;
+import game.engine.inventory.items.Item;
 import game.engine.inventory.items.consumable.food.Preparable;
 import game.engine.relationships.RelationshipType;
 
@@ -36,6 +37,11 @@ public class OrderInteraction extends InteractAction {
     @Override protected boolean needsBattery()   { return false; } // a service, not a chat
     @Override protected int batteryCostPerTick() { return 1; }
     @Override protected void onTick() {}
+
+    @Override
+    public String timelineText() {
+        return order == null ? null : "ordered " + ((Item) order.getItem()).getName() + " from " + c2.getName();
+    }
 
     @Override
     protected void onComplete() {

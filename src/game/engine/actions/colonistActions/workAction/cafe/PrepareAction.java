@@ -28,6 +28,11 @@ public class PrepareAction extends MicroAction {
     public Order getOrder() { return order; }
 
     @Override
+    public String timelineText() {
+        return started ? "made " + ((Item) order.getItem()).getName() + " for " + order.getCustomer().getName() : null;
+    }
+
+    @Override
     public boolean execute() {
         if (!started) {
             if (!order.startPreparing()) return true; // cancelled before we began

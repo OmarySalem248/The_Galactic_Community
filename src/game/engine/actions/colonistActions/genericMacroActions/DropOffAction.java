@@ -34,6 +34,9 @@ public class DropOffAction extends MacroAction {
     public boolean hasLeftovers() { return !goods.isEmpty(); }
 
     @Override
+    public String timelineText() { return "dropped off their goods"; }
+
+    @Override
     public void updateQueue() {
         if (getMicroQueue().isQueued(MoveAction.class) || getMicroQueue().isQueued(DepositDeliveryAction.class)) return;
         if (goods.isEmpty()) {

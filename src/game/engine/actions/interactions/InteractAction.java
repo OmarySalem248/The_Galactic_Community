@@ -6,6 +6,10 @@ import game.engine.colonist.personality.PersonalityTraits;
 import game.engine.relationships.Relationship;
 import game.engine.relationships.RelationshipSet;
 
+import game.engine.colonist.ActionManager;
+import game.engine.event.timeline.Importance;
+
+import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 
 public abstract class InteractAction  extends MacroAction {
@@ -26,6 +30,21 @@ public abstract class InteractAction  extends MacroAction {
         // Look up or create relationships internally
         this.rel1 = getOrCreate(c1, c2);
         this.rel2 = getOrCreate(c2, c1);
+        this.typeBefore1 = rel1.getType();
+        this.typeBefore2 = rel2.getType();
+    }
+
+    private final String typeBefore1;
+    private final String typeBefore2;
+
+    /** Notable timeline entries for each side whose view of the other changed during this interaction. */
+    public void recordRelationshipChanges(ActionManager am) {
+        if (!Objects.equals(rel1.getType(), typeBefore1)) {
+            am.record(Importance.NOTABLE, c1, "now sees " + c2.getName() + " as " + rel1.getType());
+        }
+        if (!Objects.equals(rel2.getType(), typeBefore2)) {
+            am.record(Importance.NOTABLE, c2, "now sees " + c1.getName() + " as " + rel2.getType());
+        }
     }
 
     private static final Object CLAIM_LOCK = new Object();

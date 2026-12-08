@@ -148,6 +148,14 @@ Every even hour, an awake colonist may start a chat with someone on the 3 × 3 t
 
 `GameWindow` opens a Swing frame titled "Utopia" with a stats row, a view dropdown, "End Turn" (one tick) and "Auto Run" (start the clock). Views are `MapPanel`, `ColonistsWindow` and `RelationshipPanel`. Clicking a tile opens a `TileWindow` showing its contents, building panels such as `FarmPanel` and `IncPanel`, and a categorised build menu that creates projects. UI panels refresh as clock `TickListener`s.
 
+### Timeline
+
+`Timeline` (`engine.event.timeline`, owned by `Game`) records what colonists do as `TimelineEntry` objects (time, `Importance`, colonist, text), received as `TIMELINE` events on the bus. Moves come from the existing `COLONIST_MOVE` event. Levels, lowest first: Minute (moves, chops, pickups), Personal (eating, sleep, chats, work), Notable (relationship type changes, going hungry), Important (finishing a building, a failed food search), Urgent (starving, collapsing).
+
+- An action goes on the timeline by overriding `ColonistAction.timelineText()` (null means not recorded) and `timelineImportance()`. Each `ActionQueue` knows its owning `ActionManager`, which records an action when it finishes, micros inside macros included. For anything else, call `ColonistAction.record(...)` or `ActionManager.record(...)`.
+- Minute entries are kept in a separate advanced log, so they never push main entries out. Each log keeps the newest 5,000 entries.
+- The `TimelinePanel` to the right of the map shows Personal and above, with a tick box per importance level (any mix can be shown) and an All Utopians / Current Utopian switch; Current follows the colonist picked in the colonist window's dropdown. The "Advanced Timeline" view shows the Minute log.
+
 ## Open work and observations
 
 The annotations show a codebase mid-refactor toward macro/micro actions and memory-only map access. These points come from the notes and the current code.

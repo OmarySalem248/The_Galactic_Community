@@ -130,6 +130,12 @@ public class ColonistsWindow extends JPanel {
         updateColonistStats();
     }
 
+    /** The Utopian picked in the colonist dropdown, or null. */
+    public Colonist getSelectedColonist() { return (Colonist) colonistDropdown.getSelectedItem(); }
+
+    /** Run {@code action} whenever another Utopian is picked. */
+    public void onSelectionChanged(Runnable action) { colonistDropdown.addActionListener(e -> action.run()); }
+
     public void updateColonistDropdown() {
         for (Colonist c : knownColonists)
             if (!c.isAlive()) colonistDropdown.removeItem(c);

@@ -3,6 +3,7 @@ package game.engine.actions.colonistActions.workAction.farming.farmMicros;
 import game.engine.actions.colonistActions.genericMicroActions.MicroAction;
 import game.engine.buildings.workplaces.PlantIncubater;
 import game.engine.colonist.ActionManager;
+import game.engine.event.timeline.Importance;
 import game.engine.inventory.items.plant.Plant;
 
 public class TendAction extends MicroAction {
@@ -11,6 +12,12 @@ public class TendAction extends MicroAction {
         this.inc = inc;
         super("Tend", colonist);
     }
+
+    @Override
+    public String timelineText() { return "tended a plant"; }
+
+    @Override
+    public Importance timelineImportance() { return Importance.MINUTE; }
 
     @Override
     public boolean execute() {

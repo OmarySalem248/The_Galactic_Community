@@ -3,6 +3,7 @@ package game.engine.actions.queue;
 import game.engine.actions.colonistActions.ColonistAction;
 import game.engine.actions.colonistActions.workAction.WorkAction;
 import game.engine.actions.interactions.InteractAction;
+import game.engine.colonist.ActionManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,6 +16,13 @@ public class ActionQueue {
 
     // Waiting to execute
     private final PriorityQueue<QueuedAction> pending = new PriorityQueue<>();
+
+    /** The colonist whose actions these are; finished actions go on their timeline. Null: not recorded. */
+    private final ActionManager owner;
+
+    public ActionQueue(ActionManager owner) {
+        this.owner = owner;
+    }
 
     public void add(QueuedAction action) {
         pending.add(action);
@@ -55,7 +63,10 @@ public class ActionQueue {
             } else if (qa.getAction() instanceof InteractAction ia) {
                 done = ia.tick();
             }
-            if (done) completed.add(qa);
+            if (done) {
+                completed.add(qa);
+                if (owner != null) owner.recordFinished((ColonistAction) qa.getAction());
+            }
         }
         active.removeAll(completed);
     }

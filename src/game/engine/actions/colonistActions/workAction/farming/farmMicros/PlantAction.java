@@ -19,6 +19,9 @@ public class PlantAction extends MicroAction {
     }
 
     @Override
+    public String timelineText() { return "planted " + seed.getName(); }
+
+    @Override
     public boolean execute() {
         inc.plantSeed(seed, colonistam.getEventBus(), colonistam.getTime());
         return true;

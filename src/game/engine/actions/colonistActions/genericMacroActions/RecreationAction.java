@@ -3,6 +3,7 @@ package game.engine.actions.colonistActions.genericMacroActions;
 import game.engine.actions.colonistActions.genericMicroActions.MoveAction;
 import game.engine.actions.queue.QueuedAction;
 import game.engine.colonist.ActionManager;
+import game.engine.event.timeline.Importance;
 import game.engine.map.tiles.BuildingSnapshot;
 
 /**
@@ -27,6 +28,10 @@ public class RecreationAction extends MacroAction {
             }
             return;
         }
+        if (!arrived) record(Importance.PERSONAL, "went to " + venue.getName() + " to relax");
+        arrived = true;
         setName("Relaxing");
     }
+
+    private boolean arrived = false;
 }

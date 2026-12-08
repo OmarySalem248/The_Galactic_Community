@@ -5,6 +5,7 @@ import game.engine.colonist.ActionManager;
 import game.engine.colonist.memory.MineMemory;
 import game.engine.event.GameEvent;
 import game.engine.event.GameEventType;
+import game.engine.event.timeline.Importance;
 import game.engine.event.events.MineDamageEvent;
 import game.engine.inventory.Delivery;
 import game.engine.inventory.items.ItemStack;
@@ -34,6 +35,12 @@ public class MineAction extends MicroAction {
     }
 
     public boolean wasBroken() { return broken; }
+
+    @Override
+    public String timelineText() { return broken ? "broke through a rock face" : "swung a pickaxe"; }
+
+    @Override
+    public Importance timelineImportance() { return broken ? Importance.PERSONAL : Importance.MINUTE; }
 
     @Override
     public boolean execute() {

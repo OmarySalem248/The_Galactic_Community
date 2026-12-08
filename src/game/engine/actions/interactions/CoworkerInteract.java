@@ -25,6 +25,9 @@ public class CoworkerInteract extends InteractAction {
     @Override
     protected void onTick() {}
 
+    @Override
+    public String timelineText() { return "talked shop with " + c2.getName(); }
+
     /** The old one-off coworker effects, applied once the conversation ends. */
     @Override
     protected void onComplete() {

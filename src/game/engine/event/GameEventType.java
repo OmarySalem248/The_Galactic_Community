@@ -20,6 +20,8 @@ public enum GameEventType {
     MINE_DAMAGE,
     MINE_OBSERVE,
 
-    ORDER_PLACED
+    ORDER_PLACED,
+
+    TIMELINE
 
 }
