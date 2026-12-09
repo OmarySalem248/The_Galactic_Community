@@ -141,7 +141,11 @@ public class FarmAction extends WorkAction {
 
     @Override
     public boolean setReminder(Building building) {
-        Farm farm = (Farm) building;
+        // Lost the job or the farm (fired, reassigned, building gone): no reminder, just stop
+        if (!(building instanceof Farm farm)) {
+            setComplete(true);
+            return false;
+        }
         GameTime present = colonistam.getTime();
         List<PlantIncubater> myIncs = myIncubators(farm);
         int soonest = myIncs.isEmpty() ? IDLE_CHECK_TICKS : Integer.MAX_VALUE;

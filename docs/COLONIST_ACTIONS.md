@@ -97,10 +97,12 @@ Work hours are per colonist: `Colonist.getSchedule()` is a `WorkSchedule` (hours
 
 ## Ordering food (`OrderFoodAction`)
 
-1. Find an on-shift barista of this restaurant on the tiles around (gives up after 10 ticks, or if the restaurant can make nothing).
+Only queued at a manned restaurant that isn't the colonist's own workplace (staff eat staff meals). **Manned / on duty:** every tick a `WorkAction` runs, once the colonist has reached their assigned `EmployingBuilding`, it calls `markOnDuty`; `isOnDuty(c, tick)` is true while that heartbeat is at most 2 ticks old, and `isManned(tick)` while any of its staff are on duty. Staff visiting another building as customers are never on duty there.
+
+1. Find staff on duty at this restaurant on the tiles around (gives up after 10 ticks, if the restaurant closes, or if it can make nothing).
 2. `OrderInteraction` (customer = c1, barista = c2): 5 ticks; the keep-going roll gets +60 (`rollBonus()`), doesn't need social battery (`needsBattery()`), no relationship cooldown. Small relationship change either way: PROXIMITY +1, PLATONIC ± (both friendlinesses) / 40. Completed → `Restaurant.chooseFor(customer)` (most filling item in stock that their wallet can pay for) and an `ORDER_PLACED` event; `EventManager` calls `Restaurant.placeOrder`, which takes the price from the customer's wallet (held by the order, refunded on cancel), takes the ingredients out of stock and gives the `Order` to the restaurant and the barista's `BaristaJob`.
 3. Wait for the food up to `60 × (200 + PATIENCE) / 200` ticks; then (or on leaving the building) cancel. A cancelled order that wasn't started gives its ingredients back; one already made stays in the restaurant.
-4. Take the food and `ConsumeAction` it. `FoodSearchAction` orders this way at its restaurant stage and only goes on to storage if the customer wasn't served.
+4. Take the food and `ConsumeAction` it. `FoodSearchAction` orders this way at its restaurant stage (going straight on to storage if it's closed) and only goes on to storage if the customer wasn't served.
 
 ## FarmAction decides
 

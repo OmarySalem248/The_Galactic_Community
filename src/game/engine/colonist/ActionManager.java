@@ -177,9 +177,12 @@ public class ActionManager {
             colonist.getInventory().remove(food.get(0).getItem(), 1);
         }
         Building here = getCurrentTile().getBuilding();
-        // Off duty only: work would walk them out mid-order (famished workers leave work via the food search)
+        // Off duty only: work would walk them out mid-order (famished workers leave work via the food search).
+        // Not at their own workplace: staff eat staff meals on shift, and off shift there's usually nobody to serve them
         if (hunger.compareTo(HungerLevel.HUNGRY) >= 0 && !seekingFood && !onDuty
-                && here instanceof Restaurant restaurant && !queue.isQueued(OrderFoodAction.class)
+                && here instanceof Restaurant restaurant && restaurant != colonist.getAssignedBuilding()
+                && restaurant.isManned(time.tick())
+                && !queue.isQueued(OrderFoodAction.class)
                 && time.tick() - lastOrderTick >= ORDER_COOLDOWN) {
             // Parallel and not interruptible: whatever brought them here (recreation) carries on
             queue.add(new QueuedAction(new OrderFoodAction(this, restaurant), PRIORITY_WORK, true, false));

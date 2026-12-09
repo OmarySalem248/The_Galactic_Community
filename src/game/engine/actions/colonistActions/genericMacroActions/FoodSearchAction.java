@@ -55,8 +55,9 @@ public class FoodSearchAction extends MacroAction {
                     return;
                 }
                 if (order == null) {
-                    if (!(colonistam.getCurrentTile().getBuilding() instanceof Restaurant r)) {
-                        stage = Stage.STORAGE; // not a restaurant (any more): try storage
+                    int now = colonistam.getTime() != null ? colonistam.getTime().tick() : 0;
+                    if (!(colonistam.getCurrentTile().getBuilding() instanceof Restaurant r) || !r.isManned(now)) {
+                        stage = Stage.STORAGE; // not a restaurant (any more), or closed: try storage
                         return;
                     }
                     order = new OrderFoodAction(colonistam, r);

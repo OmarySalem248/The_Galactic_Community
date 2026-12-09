@@ -2,6 +2,7 @@ package game.engine.actions.colonistActions.workAction;
 
 import game.engine.actions.colonistActions.genericMacroActions.MacroAction;
 import game.engine.buildings.Building;
+import game.engine.buildings.EmployingBuilding;
 import game.engine.colonist.ActionManager;
 
 public abstract class WorkAction  extends MacroAction {
@@ -15,6 +16,18 @@ public abstract class WorkAction  extends MacroAction {
      * returns true, so the colonist stays off until then. Default: no reminder.
      */
     public boolean setReminder(Building building){ return false; }
+
+    /** Set once the colonist has reached their workplace; from then on each tick marks them on duty there. */
+    private boolean arrived = false;
+
+    @Override
+    public boolean execute() {
+        if (colonist.getAssignedBuilding() instanceof EmployingBuilding workplace && colonistam.getTime() != null) {
+            if (!arrived) arrived = colonistam.getCurrentTile().getBuilding() == workplace;
+            if (arrived) workplace.markOnDuty(colonist, colonistam.getTime().tick());
+        }
+        return super.execute();
+    }
 
     @Override
     public String timelineText() { return "finished work for now"; }

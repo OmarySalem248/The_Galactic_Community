@@ -7,7 +7,6 @@ import game.engine.buildings.Order;
 import game.engine.buildings.Restaurant;
 import game.engine.colonist.ActionManager;
 import game.engine.colonist.ColonistAvatar;
-import game.engine.colonist.career.profession.Barista;
 import game.engine.colonist.personality.PersonalityTraits;
 import game.engine.inventory.items.Item;
 import game.engine.inventory.items.consumable.Consumable;
@@ -53,7 +52,8 @@ public class OrderFoodAction extends MacroAction {
         ticks++;
         switch (stage) {
             case FIND_BARISTA -> {
-                if (!inRestaurant() || restaurant.chooseFor(colonist) == null || ticks > FIND_TICKS) {
+                if (!inRestaurant() || !restaurant.isManned(now())
+                        || restaurant.chooseFor(colonist) == null || ticks > FIND_TICKS) {
                     setComplete(true);
                     return;
                 }
@@ -106,18 +106,13 @@ public class OrderFoodAction extends MacroAction {
         return colonistam.getCurrentTile().getBuilding() == restaurant;
     }
 
-    /** An on-shift barista of this restaurant on the tiles around us, inside it. */
+    /** Staff on duty at this restaurant on the tiles around us, inside it (not staff of elsewhere visiting). */
     private ColonistAvatar findBarista() {
         for (Tile tile : colonistam.getNearbyTiles()) {
             if (tile == null || tile.getBuilding() != restaurant) continue;
             for (ColonistAvatar other : tile.getColonists()) {
                 if (other.getColonist() == colonist) continue;
-                if (other.getColonist().getAssignedBuilding() == restaurant
-                        && other.getColonist().getProfession() instanceof Barista
-                        && other.getStatus().getshouldWork()
-                        && !other.getStatus().getIsAsleep()) {
-                    return other;
-                }
+                if (restaurant.isOnDuty(other.getColonist(), now())) return other;
             }
         }
         return null;
