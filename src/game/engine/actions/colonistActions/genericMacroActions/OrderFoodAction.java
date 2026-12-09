@@ -27,9 +27,7 @@ public class OrderFoodAction extends MacroAction {
 
     private enum Stage { FIND_BARISTA, ORDERING, WAITING, EATING }
 
-    /** Ticks to keep trying to catch a busy barista before giving up. */
-    private static final int FIND_TICKS = 10;
-    /** Wait for a customer of average (0) patience; patience -100..100 makes it 0.5x..1.5x. */
+    /** Wait (for a barista to come back, then again for the food) for a customer of average (0) patience; patience -100..100 makes it 0.5x..1.5x. */
     private static final int BASE_WAIT = 60;
 
     private final Restaurant restaurant;
@@ -57,15 +55,19 @@ public class OrderFoodAction extends MacroAction {
         switch (stage) {
             case FIND_BARISTA -> {
                 if (!inRestaurant() || !restaurant.isManned(now())
-                        || restaurant.chooseFor(colonist) == null || ticks > FIND_TICKS) {
+                        || restaurant.chooseFor(colonist) == null || ticks > patience()) {
                     setComplete(true);
                     return;
                 }
                 ColonistAvatar barista = findBarista();
-                if (barista == null) return; // busy or not here yet: try again next tick
+                if (barista == null) { // on duty but out fetching (or busy): wait for them, patience allowing
+                    setName("Waiting for a barista");
+                    return;
+                }
                 OrderInteraction talk = new OrderInteraction(colonist, barista.getColonist(), restaurant,
                         colonistam.getEventBus());
                 if (!talk.claim(now())) return;
+                setName("Ordering");
                 ordering = talk;
                 queueAction(new QueuedAction(talk, 30, true, false));
                 stage = Stage.ORDERING;
