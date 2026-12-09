@@ -70,6 +70,21 @@ public class IncPanel extends JPanel {
         refresh(null);
     }
 
+    /**
+     * Bring the dropdown in line with the farm's current staff: add new farmers, drop ones who left.
+     * The selection is never changed (removing it would fire onFarmerChosen), so the player's choice stands.
+     */
+    public void syncFarmers(List<Colonist> farmers) {
+        Object selected = farmerBox.getSelectedItem();
+        for (int i = farmerBox.getItemCount() - 1; i >= 1; i--) { // 0 is UNASSIGNED
+            Object item = farmerBox.getItemAt(i);
+            if (item != selected && !farmers.contains(item)) farmerBox.removeItemAt(i);
+        }
+        for (Colonist c : farmers) {
+            if (((DefaultComboBoxModel<Object>) farmerBox.getModel()).getIndexOf(c) < 0) farmerBox.addItem(c);
+        }
+    }
+
     /** Called every tick by FarmPanel. Updates labels and colour only. {@code time} may be null before the first tick. */
     public void refresh(GameTime time) {
         Plant plant = inc.getPlant();

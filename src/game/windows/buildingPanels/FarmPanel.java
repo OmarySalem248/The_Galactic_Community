@@ -2,6 +2,7 @@ package game.windows.buildingPanels;
 
 import game.engine.buildings.workplaces.Farm;
 import game.engine.buildings.workplaces.PlantIncubater;
+import game.engine.colonist.Colonist;
 import game.engine.inventory.items.ItemStack;
 
 import javax.swing.*;
@@ -85,8 +86,12 @@ public class FarmPanel extends BuildingStatPanel {
         incHeader.setText("Incubators (" + active.size() + " active)");
         freeSlots.setText("Free slots: " + farm.getFreeInc().size());
 
-        // Labels/colours only — dropdowns are left to the player
-        for (IncPanel panel : incPanels) panel.refresh(getGameTime());
+        // Labels/colours; dropdowns only gain/lose farmers, their selection is left to the player
+        List<Colonist> farmers = new ArrayList<>(farm.getColonists());
+        for (IncPanel panel : incPanels) {
+            panel.syncFarmers(farmers);
+            panel.refresh(getGameTime());
+        }
 
         revalidate(); // inventory row count can change
         repaint();

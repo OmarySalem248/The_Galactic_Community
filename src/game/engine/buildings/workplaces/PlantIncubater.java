@@ -127,13 +127,15 @@ public class PlantIncubater implements Tickable {
 
     // Assignment
     public void assign(Colonist farmer)  {
+        unassign(); // take it off the previous farmer's list first
         this.assignedFarmer = farmer;
         FarmJob job = (FarmJob) farmer.getJob();
         job.assignInc(this);
     }
     public void unassign()                     {
-        FarmJob job = (FarmJob) assignedFarmer.getJob();
-        job.unassignInc(this);
+        if (assignedFarmer == null) return;
+        // They may have changed jobs since
+        if (assignedFarmer.getJob() instanceof FarmJob job) job.unassignInc(this);
         this.assignedFarmer = null;
     }
     public Colonist getAssignedFarmer()  { return assignedFarmer; }
