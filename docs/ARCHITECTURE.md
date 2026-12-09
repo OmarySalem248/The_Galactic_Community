@@ -44,7 +44,7 @@ All code sits under `src/game`, about 11,300 lines of Java in two top-level pack
 | `engine.inventory` | Items, stacks, inventories and deliveries | `Item`, `ItemStack`, `Inventory`, `Delivery`, `ColonyInvMap`, `Resources` |
 | `engine.relationships` | Colonist-to-colonist relationships | `Relationship`, `RelationshipSet`, `RelationshipManager`, `RelationshipType` |
 | `engine.government` | Leadership and government types | `ColonyLeadership`, `Government`, `TribalGovernment`, `Anarchy` |
-| `engine.modes` | Global UI modes | `BuildMode` |
+| `engine.modes` | Global UI modes | `BuildMode`, `AssignMode` (Colonist Stats "Assign on map": the next workplace clicked on the map becomes the Utopian's job; Esc cancels) |
 | `windows` | Swing UI: main window, map, colonist list, relationships, tile and building panels | `GameWindow`, `MapPanel`, `ColonistsWindow`, `RelationshipPanel`, `TileWindow`, `buildingPanels.*` |
 
 Design docs are in `docs/`: this overview, `COLONIST_ACTIONS.md`, `ECONOMY_SYSTEM.md`, `BUILDING_SYSTEM.md`, `LUMBER_SYSTEM.md` and `MINING_SYSTEM.md`. Older design notes sit next to the code as plain-text files, for example `actions/Macro vs Micro Actions` and `map/MemoryMaps`.

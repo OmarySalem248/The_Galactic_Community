@@ -1,8 +1,8 @@
 package game.windows;
 
 import game.engine.actions.colonyActions.AssignAction;
-import game.engine.buildings.Building;
 import game.engine.buildings.EmployingBuilding;
+import game.engine.modes.AssignMode;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.career.profession.ProfessionRegistry;
 import game.engine.Game;
@@ -19,7 +19,9 @@ public class ColonistsWindow extends JPanel {
     private final AdvancedStatsPanel statsPanel;
 
     private final JComboBox<Colonist> colonistDropdown;
-    private final JComboBox<String>   buildingDropdown;
+    private final JLabel  buildingLabel;
+    private final JButton assignButton;
+    private final JButton unassignButton;
     private final JComboBox<String>   professionDropdown;
 
     private final JLabel occupationLabel;
@@ -72,9 +74,15 @@ public class ColonistsWindow extends JPanel {
 
 
 
-        // Building + profession dropdowns
-        buildingDropdown = new JComboBox<>();
-        buildingDropdown.addActionListener(e -> assignColonistToBuilding());
+        // Workplace: picked by clicking a building on the map (assign mode), like build mode
+        buildingLabel  = new JLabel(); buildingLabel.setFont(statFont);
+        assignButton   = new JButton("Assign on map");
+        assignButton.addActionListener(e -> toggleAssignMode());
+        unassignButton = new JButton("Unassign");
+        unassignButton.addActionListener(e -> assignTo(null));
+        JPanel assignRow = new JPanel(new GridLayout(1, 2, 4, 0));
+        assignRow.add(assignButton);
+        assignRow.add(unassignButton);
 
         professionDropdown = new JComboBox<>();
         for (String profName : ProfessionRegistry.getAllNames()) professionDropdown.addItem(profName);
@@ -103,7 +111,9 @@ public class ColonistsWindow extends JPanel {
         gbc.gridx = 1; add(creditsLabel, gbc); row++;
 
         gbc.gridx = 0; gbc.gridy = row; add(new JLabel("Assigned Building:"), gbc);
-        gbc.gridx = 1; add(buildingDropdown, gbc); row++;
+        gbc.gridx = 1; add(buildingLabel, gbc); row++;
+
+        gbc.gridx = 0; gbc.gridy = row; gbc.gridwidth = 2; add(assignRow, gbc); row++;
 
         gbc.gridx = 0; gbc.gridy = row; gbc.gridwidth = 2; add(colonistUpdate, gbc); row++;
 
@@ -200,15 +210,57 @@ public class ColonistsWindow extends JPanel {
             }
             deliveryArea.setText(del.toString());
 
-            buildingDropdown.removeAllItems();
-            buildingDropdown.addItem("Unassigned");
-            for (Building b : game.getColony().getBuildings())
-                if (b instanceof EmployingBuilding) buildingDropdown.addItem(b.getName());
-            buildingDropdown.setSelectedItem(
-                    selected.getAssignedBuilding() != null ? selected.getAssignedBuilding().getName() : "Unassigned"
-            );
+            buildingLabel.setText(selected.getAssignedBuilding() != null
+                    ? selected.getAssignedBuilding().getName() : "Unassigned");
+            unassignButton.setEnabled(selected.getAssignedBuilding() != null);
         }
+        AssignMode mode = game.getAssignMode();
+        assignButton.setText(mode.isActive() && mode.getColonist() == selected ? "Cancel" : "Assign on map");
         updatingDropdown = false;
+    }
+
+    /** Enter assign mode for the selected Utopian (the next workplace clicked on the map), or leave it. */
+    private void toggleAssignMode() {
+        Colonist selected = getSelectedColonist();
+        AssignMode mode = game.getAssignMode();
+        if (selected == null || (mode.isActive() && mode.getColonist() == selected)) {
+            mode.exit();
+        } else {
+            game.getBuildMode().exit(); // one map mode at a time
+            mode.enter(selected);
+        }
+        updateColonistStats();
+        repaintWindow();
+    }
+
+    /** Called by the map in assign mode: assign the assign-mode Utopian to {@code building}, then leave the mode. */
+    public void assignFromMap(EmployingBuilding building) {
+        Colonist colonist = game.getAssignMode().getColonist();
+        game.getAssignMode().exit();
+        if (colonist != null) assign(colonist, building);
+        updateColonistStats();
+        repaintWindow();
+    }
+
+    /** Assign the selected Utopian to {@code building}; null unassigns. */
+    private void assignTo(EmployingBuilding building) {
+        Colonist selected = getSelectedColonist();
+        if (selected != null) assign(selected, building);
+        updateColonistStats();
+    }
+
+    private void assign(Colonist colonist, EmployingBuilding building) {
+        if (!game.getColony().performAction(new AssignAction(colonist, building))) {
+            JOptionPane.showMessageDialog(this, "Can't assign " + colonist.getName() + " to " + building.getName()
+                    + ": wrong profession, no vacancy, or not enough credits for 24 hours of their pay.",
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    /** The map highlights assign-mode targets, so repaint it (the whole frame) when the mode changes. */
+    private void repaintWindow() {
+        Window w = SwingUtilities.getWindowAncestor(this);
+        if (w != null) w.repaint();
     }
 
     private void changeColonistProfession() {
@@ -229,27 +281,6 @@ public class ColonistsWindow extends JPanel {
         if (selected.getAssignedBuilding() != null && !selected.getAssignedBuilding().canAssign(selected))
             selected.unassignBuilding();
 
-        updateColonistStats();
-    }
-
-    private void assignColonistToBuilding() {
-        if (updatingDropdown) return;
-        Colonist selected = (Colonist) colonistDropdown.getSelectedItem();
-        if (selected == null) return;
-
-        String chosen = (String) buildingDropdown.getSelectedItem();
-        EmployingBuilding building = null;
-        if (!"Unassigned".equals(chosen)) {
-            for (Building b : game.getColony().getBuildings()) {
-                if (b instanceof EmployingBuilding e && e.getName().equals(chosen)) { building = e; break; }
-            }
-        }
-
-        AssignAction action = new AssignAction(selected, building);
-        if (!game.getColony().performAction(action)) {
-            JOptionPane.showMessageDialog(this, "Can't assign: wrong profession, no vacancy, or not enough credits for 24 hours of their pay.", "Error", JOptionPane.ERROR_MESSAGE);
-            buildingDropdown.setSelectedItem("Unassigned");
-        }
         updateColonistStats();
     }
 

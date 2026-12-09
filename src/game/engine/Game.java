@@ -12,6 +12,7 @@ import game.engine.inventory.Resources;
 import game.engine.map.tiles.Tile;
 import game.engine.map.GameMap;
 import game.engine.time.GameClock;
+import game.engine.modes.AssignMode;
 import game.engine.modes.BuildMode;
 
 public class Game {
@@ -28,6 +29,7 @@ public class Game {
     private final Timeline timeline;
 
     private BuildMode buildMode = new BuildMode();
+    private final AssignMode assignMode = new AssignMode();
     private String status;
 
     public Game() {
@@ -95,5 +97,9 @@ public class Game {
 
     public BuildMode getBuildMode() {
         return buildMode;
+    }
+
+    public AssignMode getAssignMode() {
+        return assignMode;
     }
 }

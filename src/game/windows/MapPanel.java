@@ -1,5 +1,7 @@
 package game.windows;
 
+import game.engine.buildings.EmployingBuilding;
+import game.engine.colonist.Colonist;
 import game.engine.colonist.ColonistAvatar;
 import game.engine.environment.EnviroObject;
 import game.engine.environment.EnviroType;
@@ -58,7 +60,12 @@ public class MapPanel extends JPanel {
                     int col = (e.getX() - PADDING - offsetX) / CELL;
                     int row = (e.getY() - PADDING - offsetY) / CELL;
                     Tile t = map.getTile(col, row);
-                    if (t != null) {
+                    if (t != null && game.getAssignMode().isActive()) {
+                        // Assign mode: a workplace click assigns; anything else is ignored (Esc / Cancel leaves)
+                        if (t.getBuilding() instanceof EmployingBuilding workplace) {
+                            parentWindow.getColonistWindow().assignFromMap(workplace);
+                        }
+                    } else if (t != null) {
                         selected = t;
                         repaint();
                         new TileWindow(game, t, parentWindow);
@@ -69,6 +76,16 @@ public class MapPanel extends JPanel {
         };
         addMouseListener(mouse);
         addMouseMotionListener(mouse);
+
+        // Escape leaves assign mode
+        registerKeyboardAction(e -> {
+                    if (!game.getAssignMode().isActive()) return;
+                    game.getAssignMode().exit();
+                    parentWindow.getColonistWindow().updateColonistStats();
+                    repaint();
+                },
+                KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
+                JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
 
     @Override
@@ -77,6 +94,8 @@ public class MapPanel extends JPanel {
         Graphics2D g2 = (Graphics2D) g;
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+
+        Colonist assignee = game.getAssignMode().isActive() ? game.getAssignMode().getColonist() : null;
 
         // --- Draw tiles ---
         for (int row = 0; row < map.rows; row++) {
@@ -95,6 +114,17 @@ public class MapPanel extends JPanel {
                     g2.setColor(new Color(100, 200, 100, 40));
                     g2.fillRect(x, y, CELL, CELL);
                     g2.setColor(new Color(100, 200, 100, 120));
+                    g2.setStroke(new BasicStroke(1.5f));
+                    g2.drawRect(x, y, CELL, CELL);
+                    g2.setStroke(new BasicStroke(1f));
+                }
+
+                // Assign mode highlight: blue on workplaces that would take this Utopian, dim red on the rest
+                if (assignee != null && tile.getBuilding() instanceof EmployingBuilding workplace) {
+                    boolean ok = workplace.canAssign(assignee) && workplace.hasVacancy();
+                    g2.setColor(ok ? new Color(90, 160, 255, 60) : new Color(220, 80, 80, 35));
+                    g2.fillRect(x, y, CELL, CELL);
+                    g2.setColor(ok ? new Color(90, 160, 255, 160) : new Color(220, 80, 80, 90));
                     g2.setStroke(new BasicStroke(1.5f));
                     g2.drawRect(x, y, CELL, CELL);
                     g2.setStroke(new BasicStroke(1f));
@@ -184,5 +214,9 @@ public class MapPanel extends JPanel {
         g2.setColor(new Color(255, 255, 255, 180));
         g2.setFont(new Font("Monospaced", Font.BOLD, 12));
         g2.drawString(String.format("Day %d  %02d:00", clock.getDay(), clock.getHour()), PADDING + 4, PADDING + 14);
+        if (assignee != null) {
+            g2.setColor(new Color(90, 160, 255));
+            g2.drawString("Click a workplace for " + assignee.getName() + "  (Esc to cancel)", PADDING + 4, PADDING + 30);
+        }
     }
 }
