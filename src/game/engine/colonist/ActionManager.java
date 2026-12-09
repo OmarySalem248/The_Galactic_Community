@@ -196,7 +196,8 @@ public class ActionManager {
             WorkAction work = queue.getWork();
             if (work == null || work.canStopNow()) {
                 if (work != null) {
-                    if (work.setReminder(colonist.getAssignedBuilding())) workDone = true;
+                    // Not workDone: once fed they head back (an empty workplace sends them off again via early leave)
+                    work.setReminder(colonist.getAssignedBuilding());
                     work.setComplete(true);
                 }
                 if (recreation != null) recreation.setComplete(true);
