@@ -29,6 +29,7 @@ public class ColonistsWindow extends JPanel {
     private final JLabel hungerLabel;
     private final JLabel hpLabel;
     private final JLabel ageLabel;
+    private final JLabel creditsLabel;
     private final JLabel colonistUpdate;
 
 
@@ -66,6 +67,7 @@ public class ColonistsWindow extends JPanel {
         hungerLabel     = new JLabel(); hungerLabel.setFont(statFont);
         hpLabel         = new JLabel(); hpLabel.setFont(statFont);
         ageLabel        = new JLabel(); ageLabel.setFont(statFont);
+        creditsLabel    = new JLabel(); creditsLabel.setFont(statFont);
         colonistUpdate  = new JLabel(); colonistUpdate.setFont(statFont);
 
 
@@ -96,6 +98,9 @@ public class ColonistsWindow extends JPanel {
 
         gbc.gridx = 0; gbc.gridy = row; add(new JLabel("HP:"), gbc);
         gbc.gridx = 1; add(hpLabel, gbc); row++;
+
+        gbc.gridx = 0; gbc.gridy = row; add(new JLabel("Credits:"), gbc);
+        gbc.gridx = 1; add(creditsLabel, gbc); row++;
 
         gbc.gridx = 0; gbc.gridy = row; add(new JLabel("Assigned Building:"), gbc);
         gbc.gridx = 1; add(buildingDropdown, gbc); row++;
@@ -165,6 +170,7 @@ public class ColonistsWindow extends JPanel {
             energyLabel.setText(String.valueOf(selected.getEnergy()));
             hungerLabel.setText(selected.getHunger() + " (" + selected.getHungerLevel() + ")");
             hpLabel.setText(String.valueOf(selected.getHealth()));
+            creditsLabel.setText(String.valueOf(selected.getWallet().getBalance()));
             ageLabel.setText(selected.getAge() + " Years " + selected.getAgeMonths() + " Months");
             colonistUpdate.setText(selected.getStatus());
             relPanel.updateTable(selected);

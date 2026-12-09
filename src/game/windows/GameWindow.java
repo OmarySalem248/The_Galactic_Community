@@ -10,7 +10,7 @@ public class GameWindow {
 
     private final Game game;
 
-    private final JLabel resLabel;
+
     private final JLabel gameUpdate;
     private final JLabel creditsLabel;
     private final ColonistsWindow colonistWindow;
@@ -36,13 +36,9 @@ public class GameWindow {
         JPanel infoPanel = new JPanel(new BorderLayout());
         JPanel statsRow = new JPanel();
         statsRow.setLayout(new BoxLayout(statsRow, BoxLayout.Y_AXIS));
-        resLabel = new JLabel(game.getColony().getResources().toString(), SwingConstants.CENTER);
-        resLabel.setFont(new Font("Monospaced", Font.PLAIN, 16));
-        resLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
         gameUpdate = new JLabel(game.getStatus(), SwingConstants.CENTER);
         gameUpdate.setAlignmentX(Component.CENTER_ALIGNMENT);
         statsRow.add(Box.createVerticalStrut(5));
-        statsRow.add(resLabel);
         creditsLabel = new JLabel(" ", SwingConstants.CENTER);
         creditsLabel.setFont(new Font("Monospaced", Font.PLAIN, 14));
         creditsLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -141,7 +137,6 @@ public class GameWindow {
 
     public void updateGameStats() {
 
-        resLabel.setText(game.getColony().getResources().toString());
         gameUpdate.setText(game.getStatus());
         creditsLabel.setText("Credits: " + game.getColony().getTreasury().getPlayerPool());
         colonistWindow.updateColonistDropdown();

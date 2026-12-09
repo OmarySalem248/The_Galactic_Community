@@ -23,7 +23,6 @@ public class TileWindow {
 
     public TileWindow(Game game, Tile tile, GameWindow parentWindow) {
         JFrame frame = new JFrame("Tile [" + tile.col + ", " + tile.row + "]");
-        frame.setSize(400, 450);
         frame.setLayout(new BorderLayout(8, 8));
 
         // Escape cancels build mode
@@ -88,6 +87,7 @@ public class TileWindow {
                     game.getClock().removeTickListener(refresher);
                 }
             });
+            statPanel.refresh(); // fill the live lists now, so the window is sized to them
             frame.add(new JScrollPane(statPanel), BorderLayout.CENTER);
 
         } else {
@@ -97,7 +97,24 @@ public class TileWindow {
             frame.add(emptyLabel, BorderLayout.CENTER);
         }
 
+        fitToContent(frame);
         frame.setVisible(true);
+    }
+
+    private static final int MIN_WIDTH = 320;
+    /** Room for a vertical scrollbar when the content is taller than the screen. */
+    private static final int SCROLLBAR_ROOM = 20;
+
+    /** Size the window to show everything in it, but no bigger than the screen. */
+    private static void fitToContent(JFrame frame) {
+        frame.pack();
+        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        int height = Math.min(frame.getHeight(), screen.height);
+        int width = Math.max(frame.getWidth(), MIN_WIDTH);
+        if (height < frame.getHeight()) width += SCROLLBAR_ROOM;
+        frame.setSize(Math.min(width, screen.width), height);
+        frame.setLocation(Math.max(screen.x, Math.min(frame.getX(), screen.x + screen.width - frame.getWidth())),
+                Math.max(screen.y, Math.min(frame.getY(), screen.y + screen.height - frame.getHeight())));
     }
 
     // -------------------------------------------------------------------------
