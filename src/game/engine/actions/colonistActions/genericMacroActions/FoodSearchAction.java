@@ -6,6 +6,7 @@ import game.engine.buildings.BuildingType;
 import game.engine.buildings.Restaurant;
 import game.engine.colonist.ActionManager;
 import game.engine.colonist.memory.search.TypeSearch;
+import game.engine.event.timeline.Category;
 import game.engine.event.timeline.Importance;
 import game.engine.inventory.items.ItemStack;
 import game.engine.inventory.items.ItemType;
@@ -21,6 +22,9 @@ import java.util.EnumSet;
  * A failed storage search is recorded in memory (FOOD), which puts searching on cooldown.
  */
 public class FoodSearchAction extends MacroAction {
+
+    @Override
+    public Category timelineCategory() { return Category.HEALTH; }
 
     private enum Stage { RESTAURANT, STORAGE }
 

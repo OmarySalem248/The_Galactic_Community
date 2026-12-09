@@ -22,7 +22,29 @@ class TimelineTest {
     }
 
     private static void fire(GameEventBus bus, Importance importance, Colonist who, String text) {
-        bus.fire(new GameEvent<>(GameEventType.TIMELINE, new TimelineEntry(null, importance, who, text)));
+        fire(bus, importance, Category.OTHER, who, text);
+    }
+
+    private static void fire(GameEventBus bus, Importance importance, Category category, Colonist who, String text) {
+        bus.fire(new GameEvent<>(GameEventType.TIMELINE, new TimelineEntry(null, importance, category, who, text)));
+    }
+
+    @Test
+    void filtersByCategory() {
+        GameEventBus bus = new GameEventBus();
+        Timeline timeline = new Timeline(bus, null);
+        Colonist jeff = colonist("Jeff");
+        fire(bus, Importance.PERSONAL, Category.HEALTH, jeff, "ate");
+        fire(bus, Importance.NOTABLE, Category.SOCIAL, jeff, "now sees Troy as Friends");
+        fire(bus, Importance.PERSONAL, Category.JOB, jeff, "planted Wheat");
+        fire(bus, Importance.MINUTE, Category.JOB, jeff, "tended a plant");
+        fire(bus, Importance.MINUTE, Category.OTHER, jeff, "moved");
+
+        Set<Importance> all = EnumSet.range(Importance.PERSONAL, Importance.URGENT);
+        assertEquals(List.of("planted Wheat", "ate"),
+                texts(timeline.entries(all, EnumSet.of(Category.JOB, Category.HEALTH), null)));
+        assertEquals(List.of(), texts(timeline.entries(all, EnumSet.noneOf(Category.class), null)));
+        assertEquals(List.of("tended a plant"), texts(timeline.minuteEntries(EnumSet.of(Category.JOB), null)));
     }
 
     @Test

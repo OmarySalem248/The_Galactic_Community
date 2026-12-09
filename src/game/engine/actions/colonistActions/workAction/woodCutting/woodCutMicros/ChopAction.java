@@ -5,6 +5,7 @@ import game.engine.colonist.ActionManager;
 import game.engine.event.events.EnviroDamageEvent;
 import game.engine.event.GameEvent;
 import game.engine.event.GameEventType;
+import game.engine.event.timeline.Category;
 import game.engine.event.timeline.Importance;
 import game.engine.inventory.Delivery;
 import game.engine.inventory.items.ItemStack;
@@ -19,6 +20,9 @@ import game.engine.map.tiles.Tile;
  * The chop goes through the event bus (the colonist never touches the real map).
  */
 public class ChopAction extends MicroAction {
+
+    @Override
+    public Category timelineCategory() { return Category.JOB; }
 
     private final EnviroSnapshot tree;
     private final Delivery wood;

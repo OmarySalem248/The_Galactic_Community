@@ -2,6 +2,7 @@ package game.engine.actions.colonistActions;
 
 import game.engine.colonist.ActionManager;
 import game.engine.colonist.Colonist;
+import game.engine.event.timeline.Category;
 import game.engine.event.timeline.Importance;
 import game.engine.map.tiles.Tile;
 
@@ -39,9 +40,12 @@ public abstract class ColonistAction {
 
     public Importance timelineImportance() { return Importance.PERSONAL; }
 
-    /** Put something on the timeline now (for things other than finishing). */
+    /** Which timeline category this action's entries go under. */
+    public Category timelineCategory() { return Category.OTHER; }
+
+    /** Put something on the timeline now (for things other than finishing), under this action's category. */
     protected void record(Importance importance, String text) {
-        colonistam.record(importance, colonist, text);
+        colonistam.record(importance, timelineCategory(), colonist, text);
     }
 
     public Tile getDest() {

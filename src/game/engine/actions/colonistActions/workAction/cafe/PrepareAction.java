@@ -4,11 +4,15 @@ import game.engine.actions.colonistActions.genericMicroActions.MicroAction;
 import game.engine.buildings.Order;
 import game.engine.colonist.ActionManager;
 import game.engine.colonist.Colonist;
+import game.engine.event.timeline.Category;
 import game.engine.inventory.items.Item;
 import game.engine.inventory.items.consumable.food.Preparable;
 
 /** A barista making one order. If the customer cancels meanwhile, the food is left in the restaurant. */
 public class PrepareAction extends MicroAction {
+
+    @Override
+    public Category timelineCategory() { return Category.JOB; }
 
     private final Order order;
     private int ticksLeft;

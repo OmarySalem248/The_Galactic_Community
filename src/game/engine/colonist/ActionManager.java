@@ -24,6 +24,7 @@ import game.engine.buildings.Building;
 import game.engine.buildings.BuildingType;
 import game.engine.colonist.memory.ColonistMemory;
 import game.engine.event.GameEventBus;
+import game.engine.event.timeline.Category;
 import game.engine.event.timeline.Importance;
 import game.engine.event.timeline.TimelineEntry;
 import game.engine.actions.colonistActions.ColonistAction;
@@ -256,7 +257,7 @@ public class ActionManager {
             if (colonist.wantsToQuit() && (queue.getWork() == null || queue.getWork().getComplete())) {
                 String workplace = colonist.getAssignedBuilding().getName();
                 colonist.unassignBuilding();
-                record(Importance.IMPORTANT, colonist, "quit their job at " + workplace + " after "
+                record(Importance.IMPORTANT, Category.JOB, colonist, "quit their job at " + workplace + " after "
                         + colonist.getUnpaidHours() + " unpaid hours");
             }
         }
@@ -304,23 +305,24 @@ public class ActionManager {
         if (effects.has(tier.getClass())) return;
         effects.remove(HungerEffect.class);
         effects.add(tier);
-        if (tier instanceof ExtremeStarvationEffect) record(Importance.URGENT, colonist, "is starving to death");
-        else if (tier instanceof StarvationEffect) record(Importance.URGENT, colonist, "has started to starve");
-        else record(Importance.NOTABLE, colonist, "is going hungry");
+        if (tier instanceof ExtremeStarvationEffect) record(Importance.URGENT, Category.HEALTH, colonist, "is starving to death");
+        else if (tier instanceof StarvationEffect) record(Importance.URGENT, Category.HEALTH, colonist, "has started to starve");
+        else record(Importance.NOTABLE, Category.HEALTH, colonist, "is going hungry");
     }
 
     // -------------------------------------------------------------------------
     // Timeline
     // -------------------------------------------------------------------------
     /** Put an entry on the timeline, through the event bus. */
-    public void record(Importance importance, Colonist who, String text) {
-        eventBus.fire(new GameEvent<>(GameEventType.TIMELINE, new TimelineEntry(mentaltime, importance, who, text)));
+    public void record(Importance importance, Category category, Colonist who, String text) {
+        eventBus.fire(new GameEvent<>(GameEventType.TIMELINE,
+                new TimelineEntry(mentaltime, importance, category, who, text)));
     }
 
     /** Called by this colonist's action queues when an action finishes. */
     public void recordFinished(ColonistAction action) {
         String text = action.timelineText();
-        if (text != null) record(action.timelineImportance(), colonist, text);
+        if (text != null) record(action.timelineImportance(), action.timelineCategory(), colonist, text);
         if (action instanceof InteractAction interaction) interaction.recordRelationshipChanges(this);
     }
 

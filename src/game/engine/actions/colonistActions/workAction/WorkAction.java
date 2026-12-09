@@ -4,8 +4,13 @@ import game.engine.actions.colonistActions.genericMacroActions.MacroAction;
 import game.engine.buildings.Building;
 import game.engine.buildings.EmployingBuilding;
 import game.engine.colonist.ActionManager;
+import game.engine.event.timeline.Category;
 
 public abstract class WorkAction  extends MacroAction {
+
+    @Override
+    public Category timelineCategory() { return Category.JOB; }
+
     public WorkAction(String name, ActionManager colonist) {
         super(name, colonist);
     }

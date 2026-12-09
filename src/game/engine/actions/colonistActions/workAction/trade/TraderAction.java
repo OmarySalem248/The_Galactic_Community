@@ -84,7 +84,7 @@ public class TraderAction extends WorkAction {
         String what = order.getItemClass().getSimpleName() + " at the Exomarket";
         colonistam.getEventBus().fire(new GameEvent<>(GameEventType.SALE,
                 new SaleEvent(credits, market.getSplit(), colonist, what)));
-        colonistam.record(timelineImportance(), colonist, "sold " + order.getItemClass().getSimpleName()
+        colonistam.record(timelineImportance(), timelineCategory(), colonist, "sold " + order.getItemClass().getSimpleName()
                 + " for " + credits + " credits");
     }
 

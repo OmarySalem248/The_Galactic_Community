@@ -4,10 +4,14 @@ import game.engine.actions.colonistActions.genericMicroActions.MicroAction;
 import game.engine.buildings.workplaces.Farm;
 import game.engine.buildings.workplaces.PlantIncubater;
 import game.engine.colonist.ActionManager;
+import game.engine.event.timeline.Category;
 import game.engine.inventory.items.plant.Plant;
 import game.engine.inventory.items.seed.Seed;
 
 public class PlantAction extends MicroAction {
+
+    @Override
+    public Category timelineCategory() { return Category.JOB; }
 
     private Farm farm;
     private  PlantIncubater inc;

@@ -7,6 +7,7 @@ import game.engine.actions.queue.QueuedAction;
 import game.engine.buildings.Building;
 import game.engine.buildings.BuildingType;
 import game.engine.colonist.ActionManager;
+import game.engine.event.timeline.Category;
 import game.engine.inventory.Delivery;
 import game.engine.inventory.Inventory;
 import game.engine.inventory.items.ItemStack;
@@ -14,6 +15,10 @@ import game.engine.inventory.items.ItemType;
 import game.engine.map.tiles.Coords;
 
 public class StoreAction extends MacroAction {
+
+    @Override
+    public Category timelineCategory() { return Category.JOB; }
+
     private final Delivery delivery;
     private final Building dest;      // may be null -> fall back to remembered storage
     private final Building originBuilding; // where the goods came from, and go back to if storage is full

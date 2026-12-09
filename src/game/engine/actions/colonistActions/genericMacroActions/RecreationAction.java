@@ -3,6 +3,7 @@ package game.engine.actions.colonistActions.genericMacroActions;
 import game.engine.actions.colonistActions.genericMicroActions.MoveAction;
 import game.engine.actions.queue.QueuedAction;
 import game.engine.colonist.ActionManager;
+import game.engine.event.timeline.Category;
 import game.engine.event.timeline.Importance;
 import game.engine.map.tiles.BuildingSnapshot;
 
@@ -12,6 +13,9 @@ import game.engine.map.tiles.BuildingSnapshot;
  * Never finishes by itself: the ActionManager ends it when the Utopian gets tired or work is due.
  */
 public class RecreationAction extends MacroAction {
+
+    @Override
+    public Category timelineCategory() { return Category.SOCIAL; }
 
     private final BuildingSnapshot venue;
 

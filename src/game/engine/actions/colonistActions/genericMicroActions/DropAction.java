@@ -1,11 +1,15 @@
 package game.engine.actions.colonistActions.genericMicroActions;
 
 import game.engine.colonist.ActionManager;
+import game.engine.event.timeline.Category;
 import game.engine.event.timeline.Importance;
 import game.engine.inventory.Inventory;
 import game.engine.inventory.items.Item;
 
 public class DropAction extends MicroAction {
+
+    @Override
+    public Category timelineCategory() { return Category.JOB; }
 
     private final Inventory source; // the originating inventory (e.g. farm inv)
     private final Inventory target; // the destination inventory (e.g. storage inv)

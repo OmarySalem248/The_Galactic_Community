@@ -4,6 +4,7 @@ import game.engine.actions.colonistActions.genericMicroActions.DepositDeliveryAc
 import game.engine.actions.colonistActions.genericMicroActions.MoveAction;
 import game.engine.actions.queue.QueuedAction;
 import game.engine.colonist.ActionManager;
+import game.engine.event.timeline.Category;
 import game.engine.inventory.Delivery;
 import game.engine.inventory.Inventory;
 import game.engine.inventory.items.ItemStack;
@@ -15,6 +16,9 @@ import game.engine.map.tiles.Coords;
  * (check {@link #hasLeftovers()} for goods still in hand).
  */
 public class DeliverAction extends MacroAction {
+
+    @Override
+    public Category timelineCategory() { return Category.JOB; }
 
     private final Delivery delivery;
     private final Coords destCoords;

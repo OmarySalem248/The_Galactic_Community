@@ -8,6 +8,7 @@ import game.engine.colonist.ActionManager;
 import game.engine.event.events.BuildingCompleteEvent;
 import game.engine.event.GameEvent;
 import game.engine.event.GameEventType;
+import game.engine.event.timeline.Category;
 import game.engine.event.timeline.Importance;
 
 /**
@@ -16,6 +17,10 @@ import game.engine.event.timeline.Importance;
  * The builder that finishes the work completes the project and has the building placed.
  */
 public class ConstructAction extends MicroAction {
+
+    @Override
+    public Category timelineCategory() { return Category.JOB; }
+
     private final BuildingProject project;
     private final EngineeringHub hub;
 

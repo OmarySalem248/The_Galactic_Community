@@ -3,6 +3,7 @@ package game.engine.actions.interactions;
 import game.engine.actions.colonistActions.genericMacroActions.MacroAction;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.personality.PersonalityTraits;
+import game.engine.event.timeline.Category;
 import game.engine.relationships.Relationship;
 import game.engine.relationships.RelationshipSet;
 
@@ -13,6 +14,9 @@ import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 
 public abstract class InteractAction  extends MacroAction {
+
+    @Override
+    public Category timelineCategory() { return Category.SOCIAL; }
 
     protected final Colonist c1;
     protected final Colonist c2;
@@ -40,10 +44,10 @@ public abstract class InteractAction  extends MacroAction {
     /** Notable timeline entries for each side whose view of the other changed during this interaction. */
     public void recordRelationshipChanges(ActionManager am) {
         if (!Objects.equals(rel1.getType(), typeBefore1)) {
-            am.record(Importance.NOTABLE, c1, "now sees " + c2.getName() + " as " + rel1.getType());
+            am.record(Importance.NOTABLE, Category.SOCIAL, c1, "now sees " + c2.getName() + " as " + rel1.getType());
         }
         if (!Objects.equals(rel2.getType(), typeBefore2)) {
-            am.record(Importance.NOTABLE, c2, "now sees " + c1.getName() + " as " + rel2.getType());
+            am.record(Importance.NOTABLE, Category.SOCIAL, c2, "now sees " + c1.getName() + " as " + rel2.getType());
         }
     }
 

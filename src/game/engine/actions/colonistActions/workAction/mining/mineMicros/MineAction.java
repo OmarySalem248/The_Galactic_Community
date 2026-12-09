@@ -5,6 +5,7 @@ import game.engine.colonist.ActionManager;
 import game.engine.colonist.memory.MineMemory;
 import game.engine.event.GameEvent;
 import game.engine.event.GameEventType;
+import game.engine.event.timeline.Category;
 import game.engine.event.timeline.Importance;
 import game.engine.event.events.MineDamageEvent;
 import game.engine.inventory.Delivery;
@@ -21,6 +22,9 @@ import game.engine.mine.MineTile;
  * Hits go through the event bus (the miner never touches the MineMap).
  */
 public class MineAction extends MicroAction {
+
+    @Override
+    public Category timelineCategory() { return Category.JOB; }
 
     private final MineCoords target;
     private final Delivery goods;

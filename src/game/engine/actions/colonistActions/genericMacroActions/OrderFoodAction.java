@@ -8,6 +8,7 @@ import game.engine.buildings.Restaurant;
 import game.engine.colonist.ActionManager;
 import game.engine.colonist.ColonistAvatar;
 import game.engine.colonist.personality.PersonalityTraits;
+import game.engine.event.timeline.Category;
 import game.engine.inventory.items.Item;
 import game.engine.inventory.items.consumable.Consumable;
 import game.engine.map.tiles.Tile;
@@ -20,6 +21,9 @@ import game.engine.map.tiles.Tile;
  * Ends unserved if there's no barista, the order fell through, or they gave up; see {@link #wasServed()}.
  */
 public class OrderFoodAction extends MacroAction {
+
+    @Override
+    public Category timelineCategory() { return Category.HEALTH; }
 
     private enum Stage { FIND_BARISTA, ORDERING, WAITING, EATING }
 

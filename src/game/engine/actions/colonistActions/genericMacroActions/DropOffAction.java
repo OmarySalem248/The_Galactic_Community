@@ -6,6 +6,7 @@ import game.engine.actions.queue.QueuedAction;
 import game.engine.buildings.Building;
 import game.engine.buildings.BuildingType;
 import game.engine.colonist.ActionManager;
+import game.engine.event.timeline.Category;
 import game.engine.inventory.Delivery;
 import game.engine.inventory.Inventory;
 import game.engine.inventory.items.ItemStack;
@@ -20,6 +21,9 @@ import game.engine.map.tiles.Coords;
  * Doesn't register the delivery on the colonist: the work action that owns it already does.
  */
 public class DropOffAction extends MacroAction {
+
+    @Override
+    public Category timelineCategory() { return Category.JOB; }
 
     private final Delivery goods;
     private final Building workplace;

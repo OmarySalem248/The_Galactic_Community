@@ -31,7 +31,7 @@ public class Timeline {
     public Timeline(GameEventBus bus, GameClock clock) {
         bus.<TimelineEntry>subscribe(GameEventType.TIMELINE, e -> add(e.data()));
         bus.<ColonistMoveEvent>subscribe(GameEventType.COLONIST_MOVE, e -> add(new TimelineEntry(
-                now(clock), Importance.MINUTE, e.data().avatar().getColonist(),
+                now(clock), Importance.MINUTE, Category.OTHER, e.data().avatar().getColonist(),
                 "moved to (" + e.data().to().col + "," + e.data().to().row + ")")));
     }
 
@@ -47,23 +47,35 @@ public class Timeline {
     }
 
     /**
-     * Main-log entries at any of {@code levels}, newest first.
+     * Main-log entries at any of {@code levels} and in any of {@code categories}, newest first.
      * @param who only this colonist's entries, or null for everyone
      */
+    public synchronized List<TimelineEntry> entries(Set<Importance> levels, Set<Category> categories, Colonist who) {
+        return filter(main, levels, categories, who);
+    }
+
+    /** Main-log entries at any of {@code levels}, in every category. */
     public synchronized List<TimelineEntry> entries(Set<Importance> levels, Colonist who) {
-        return filter(main, levels, who);
+        return entries(levels, EnumSet.allOf(Category.class), who);
     }
 
-    /** The advanced log (Minute entries), newest first; {@code who} as in {@link #entries}. */
+    /** The advanced log (Minute entries) in any of {@code categories}, newest first; {@code who} as in {@link #entries}. */
+    public synchronized List<TimelineEntry> minuteEntries(Set<Category> categories, Colonist who) {
+        return filter(advanced, EnumSet.of(Importance.MINUTE), categories, who);
+    }
+
+    /** The advanced log in every category. */
     public synchronized List<TimelineEntry> minuteEntries(Colonist who) {
-        return filter(advanced, EnumSet.of(Importance.MINUTE), who);
+        return minuteEntries(EnumSet.allOf(Category.class), who);
     }
 
-    private static List<TimelineEntry> filter(ArrayDeque<TimelineEntry> log, Set<Importance> levels, Colonist who) {
+    private static List<TimelineEntry> filter(ArrayDeque<TimelineEntry> log, Set<Importance> levels,
+                                              Set<Category> categories, Colonist who) {
         List<TimelineEntry> out = new ArrayList<>();
         for (Iterator<TimelineEntry> it = log.descendingIterator(); it.hasNext(); ) {
             TimelineEntry e = it.next();
-            if (levels.contains(e.importance()) && (who == null || e.colonist() == who)) out.add(e);
+            if (levels.contains(e.importance()) && categories.contains(e.category())
+                    && (who == null || e.colonist() == who)) out.add(e);
         }
         return out;
     }

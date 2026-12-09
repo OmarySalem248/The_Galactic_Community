@@ -2,10 +2,15 @@ package game.engine.actions.colonistActions.genericMicroActions.consumeActions;
 
 import game.engine.actions.colonistActions.genericMicroActions.MicroAction;
 import game.engine.colonist.ActionManager;
+import game.engine.event.timeline.Category;
 import game.engine.inventory.items.Item;
 import game.engine.inventory.items.consumable.Consumable;
 
 public class ConsumeAction  extends MicroAction {
+
+    @Override
+    public Category timelineCategory() { return Category.HEALTH; }
+
     private int timetocon;
 
     private Consumable consumable;
