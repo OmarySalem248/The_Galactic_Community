@@ -7,6 +7,7 @@ import game.engine.buildings.*;
 import game.engine.buildings.projects.BuildingProject;
 import game.engine.colonist.personality.PersonalityFactory;
 import game.engine.colonist.Pregnancy;
+import game.engine.economy.Treasury;
 import game.engine.government.ColonyLeadership;
 import game.engine.inventory.ColonyInvMap;
 import game.engine.inventory.Inventory;
@@ -50,6 +51,8 @@ public class Colony {
 
     private Inventory inv;
 
+    private final Treasury treasury = new Treasury();
+
     public Colony( Resources startingResources, GameMap map) {
         this.id = ID_GENERATOR.incrementAndGet();
         this.map = map;
@@ -78,10 +81,8 @@ public class Colony {
         // Miner, for the mine
         colonists.add(new Colonist(this,"Shirley",ProfessionRegistry.get("Miner"),43,1000,1,'F',persfact.caring()));
 
-        /*
-        colonists.add(new Colonist(this,"Pierce",ProfessionRegistry.get("Unemployed"),75,1000,1,'M',persfact.turd()));
-
-         */
+        // Trader, for the exomarket
+        colonists.add(new Colonist(this,"Pierce",ProfessionRegistry.get("Trader"),75,1000,1,'M',persfact.turd()));
 
 
         fooddemand = colonists.size();
@@ -115,6 +116,11 @@ public class Colony {
 
     public List<Colonist> getColonists() {
         return colonists;
+    }
+
+    /** The player's credits, the industry budgets and the wage table. */
+    public Treasury getTreasury() {
+        return treasury;
     }
 
     public ColonyInvMap getInvMap(){

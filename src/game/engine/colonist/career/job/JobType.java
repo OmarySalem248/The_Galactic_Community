@@ -8,5 +8,6 @@ public enum JobType {
     ENGINEER,
     LEAD,
     CUT,
-    SERVE
+    SERVE,
+    TRADE
 }

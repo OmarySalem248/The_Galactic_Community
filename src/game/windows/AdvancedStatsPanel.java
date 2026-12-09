@@ -110,17 +110,42 @@ public class AdvancedStatsPanel extends JPanel {
         moodBar.setValue(colonist.getMood());
     }
 
-    // ----- Finances (reserved: money isn't tracked yet) -----
+    // ----- Finances -----
+
+    private JLabel walletValue;
+    private JLabel payValue;
+    private JLabel unpaidValue;
+    private JTextArea walletLog;
 
     private JPanel buildFinancesSection() {
         JPanel section = section("Finances");
-        JLabel none = new JLabel("(not tracked yet)");
-        none.setFont(ROW_FONT);
-        section.add(none);
+        walletValue = financeRow(section);
+        payValue = financeRow(section);
+        unpaidValue = financeRow(section);
+        walletLog = new JTextArea(6, 24);
+        walletLog.setEditable(false);
+        walletLog.setFont(ROW_FONT);
+        JScrollPane scroll = new JScrollPane(walletLog);
+        scroll.setAlignmentX(LEFT_ALIGNMENT);
+        section.add(scroll);
         return section;
     }
 
-    private void refreshFinances() {}
+    private static JLabel financeRow(JPanel section) {
+        JLabel label = new JLabel(" ");
+        label.setFont(ROW_FONT);
+        label.setAlignmentX(LEFT_ALIGNMENT);
+        section.add(label);
+        return label;
+    }
+
+    private void refreshFinances() {
+        walletValue.setText("Wallet: " + colonist.getWallet().getBalance() + " credits");
+        payValue.setText("Pay: " + game.getColony().getTreasury().hourlyPay(colonist) + " credits/hour");
+        unpaidValue.setText("Unpaid hours: " + colonist.getUnpaidHours());
+        String log = String.join("\n", colonist.getWallet().recent());
+        if (!log.equals(walletLog.getText())) walletLog.setText(log);
+    }
 
     // ----- Work timetable -----
 

@@ -15,6 +15,7 @@ public class ProfessionRegistry {
         register(new Woodcutter());
         register(new Builder());
         register(new Barista());
+        register(new Trader());
         register(new TribeLeader());
     }
 

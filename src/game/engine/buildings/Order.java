@@ -23,6 +23,7 @@ public class Order {
     private final Map<Item, Integer> ingredients = new LinkedHashMap<>(); // taken from the restaurant
     private State state = State.WAITING;
     private Item food; // made, not yet eaten
+    private int payment = 0; // the customer's credits, held until the hand-over (refunded on cancel)
 
     public Order(Restaurant restaurant, Colonist customer, Colonist barista, Preparable item) {
         this.restaurant = restaurant;
@@ -44,6 +45,20 @@ public class Order {
 
     synchronized void addIngredient(Item ingredient, int quantity) {
         ingredients.merge(ingredient, quantity, Integer::sum);
+    }
+
+    /** A staff meal: the barista made it for themselves, free. */
+    public boolean isFree() { return customer == barista; }
+
+    /** Holds the customer's payment until the food is handed over. */
+    synchronized void holdPayment(int credits) { payment = credits; }
+
+    /** The held payment, once delivered (then it's gone from the order); 0 otherwise. */
+    public synchronized int takePayment() {
+        if (state != State.DELIVERED) return 0;
+        int p = payment;
+        payment = 0;
+        return p;
     }
 
     /** The barista starts making it; false if it was cancelled meanwhile. */
@@ -87,6 +102,8 @@ public class Order {
             case PREPARING -> {} // the barista's ready() fails and leaves the food in the restaurant
             case DELIVERED, CANCELLED -> { return false; }
         }
+        if (payment > 0) customer.getWallet().add(payment, "refund for " + ((Item) item).getName());
+        payment = 0;
         food = null;
         state = State.CANCELLED;
         return true;

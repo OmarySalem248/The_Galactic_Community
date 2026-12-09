@@ -6,6 +6,9 @@ import game.engine.colonist.Colonist;
 import game.engine.colonist.ColonistAvatar;
 import game.engine.colonist.career.WorkSchedule;
 import game.engine.colonist.career.profession.ProfessionRegistry;
+import game.engine.economy.Industry;
+import game.engine.inventory.items.consumable.food.Muffin;
+import game.engine.inventory.items.consumable.food.Smoothie;
 import game.engine.inventory.items.consumable.food.Utopiberry;
 import game.engine.map.GameMap;
 import game.engine.map.tiles.Tile;
@@ -77,6 +80,26 @@ class CafeOrderTest {
 
         assertTrue(lowestBerries <= 16, "a muffin's 4 berries were never used (lowest " + lowestBerries + ")");
         assertTrue(lowestHunger < 15, "the customer never ate (lowest hunger " + lowestHunger + ")" + trace);
+
+        // A muffin costs 10: 20% player, 40% the barista, 40% farming
+        assertEquals(90, customer.getWallet().getBalance());
+        assertEquals(104, barista.getWallet().getBalance());
+        assertEquals(4, game.getColony().getTreasury().getBudget(Industry.FARMING));
+        assertEquals(1002, game.getColony().getTreasury().getPlayerPool());
+    }
+
+    @Test
+    void customerOnlyOrdersWhatTheyCanAfford() {
+        Game game = new Game();
+        Colonist customer = game.getMap().getAvatars().get(0).getColonist();
+        Cafe cafe = new Cafe();
+        cafe.getInv().add(new Utopiberry(), 20);
+        assertInstanceOf(Muffin.class, cafe.chooseFor(customer), "most filling, and affordable");
+        customer.getWallet().trySpend(93, "test"); // 7 left: a smoothie (5) but not a muffin (10)
+        assertInstanceOf(Smoothie.class, cafe.chooseFor(customer));
+        customer.getWallet().trySpend(3, "test"); // 4 left
+        assertNull(cafe.chooseFor(customer));
+        assertInstanceOf(Muffin.class, cafe.chooseFor(customer, true), "staff meals are free");
     }
 
     @Test

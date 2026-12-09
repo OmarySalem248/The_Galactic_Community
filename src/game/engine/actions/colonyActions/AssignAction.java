@@ -22,12 +22,19 @@ public class AssignAction extends ColonyAction{
             return true;
         }
 
-        // Only if the building accepts this colonist and has room
-        if (building.canAssign(colonist) && building.hasVacancy()) {
+        // Only if the building accepts this colonist, has room, and 24 hours of their pay can be covered
+        if (building.canAssign(colonist) && building.hasVacancy() && canPay(colony)) {
             colonist.unassignBuilding();
             colonist.assignBuilding(building);
             return true;
         }
         return false;
     }
+
+    /** The industry budget and player pool together hold 24 hours of this colonist's pay. */
+    private boolean canPay(Colony colony) {
+        return colony.getTreasury().canCover(colonist, HIRING_HOURS);
+    }
+
+    public static final int HIRING_HOURS = 24;
 }

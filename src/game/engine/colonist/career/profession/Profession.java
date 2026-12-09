@@ -7,6 +7,7 @@ import game.engine.colonist.career.WorkSchedule;
 import game.engine.colonist.career.job.GenericJob;
 import game.engine.colonist.career.job.Job;
 import game.engine.colonist.career.job.JobType;
+import game.engine.economy.Industry;
 
 
 public abstract class Profession {
@@ -43,6 +44,11 @@ public abstract class Profession {
     /** The timetable a colonist gets on taking up this profession (each colonist can then change theirs). */
     public WorkSchedule defaultSchedule() {
         return WorkSchedule.weekdays(8, 18);
+    }
+
+    /** The industry whose budget pays this profession's wages first, or null (paid from the player pool). */
+    public Industry getIndustry() {
+        return null;
     }
 
     public  Job createJob(){

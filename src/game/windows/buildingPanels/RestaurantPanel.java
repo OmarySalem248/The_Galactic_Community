@@ -48,7 +48,7 @@ public class RestaurantPanel extends BuildingStatPanel {
         colonistList = makeList();
         add(colonistList);
 
-        addSection("Menu (servings to stock for, min " + Menu.MIN_SERVINGS + ")");
+        addSection("Menu (servings to stock for, min " + Menu.MIN_SERVINGS + "; price in credits)");
         menuList = makeList();
         add(menuList);
         addButton = new JButton("Add item");
@@ -68,6 +68,9 @@ public class RestaurantPanel extends BuildingStatPanel {
         addSection("Orders");
         orderList = makeList();
         add(orderList);
+
+        addSection("Split of each sale");
+        add(new SplitEditor(restaurant.getSplit(), "Serving barista"));
         rebuildMenu();
     }
 
@@ -141,6 +144,7 @@ public class RestaurantPanel extends BuildingStatPanel {
         });
 
         row.add(item);
+        row.add(new JLabel(entry.item().getPrice() + " cr"));
         row.add(servings);
         row.add(remove);
         row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));

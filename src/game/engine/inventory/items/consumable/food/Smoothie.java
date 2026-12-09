@@ -21,6 +21,7 @@ public class Smoothie extends Item implements Consumable, PreparableCafe {
     @Override public int getTime()      { return 3; }
     @Override public int getFilling()   { return 36; }
     @Override public int getPrepTicks() { return 7; }
+    @Override public int getPrice()     { return 5; }
     @Override public Item create()      { return new Smoothie(); }
 
     @Override

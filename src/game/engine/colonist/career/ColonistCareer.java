@@ -33,4 +33,12 @@ public class ColonistCareer {
     public Job getActiveJob() {
         return activeJob;
     }
+
+    /**
+     * Raise for proficiency in their career: hourly pay = profession's base wage x this. 1.0 for now.
+     * A multiplier, so a cut to the base wage cuts experienced workers' pay too.
+     */
+    public double getPayMultiplier() {
+        return 1.0;
+    }
 }

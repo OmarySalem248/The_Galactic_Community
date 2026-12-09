@@ -2,6 +2,7 @@ package game.engine.map;
 
 
 import game.engine.buildings.workplaces.EngineeringHub;
+import game.engine.buildings.workplaces.Exomarket;
 import game.engine.buildings.workplaces.Farm;
 import game.engine.buildings.workplaces.LumberMill;
 import game.engine.buildings.workplaces.Mine;
@@ -79,6 +80,7 @@ public class GameMap {
         beginnerSt.getInv().add(new UberrySeed(),10);
         beginnerSt.getInv().add(new UtopiaBar(),50);
         basicMap.placeBuilding(beginnerSt,1,7);
+        basicMap.placeBuilding(new Exomarket(),4,9);
         basicMap.placeEnvironment();
         basicMap.mineMap = new MineMap(MINE_SEED);
         return basicMap;

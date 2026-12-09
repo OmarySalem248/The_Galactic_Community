@@ -76,21 +76,29 @@ A WorkAction subclass plugs into the manager through three hooks:
 2. Point the profession at it: `super("Miner", MiningAction.class, JobType.MINE);`
 3. Add a `Job` subclass if it needs per-colonist state.
 
-Work hours are per colonist: `Colonist.getSchedule()` is a `WorkSchedule` (hours `[start, end)` for each weekday 0–6), copied from `Profession.defaultSchedule()` whenever the profession changes, and `ColonistStatus.shouldWork` reads it. Change one colonist's hours by editing their schedule. Defaults: weekdays 1–5 08–18; farmers every day 08–22; baristas every day 14–22; unemployed never.
+Work hours are per colonist: `Colonist.getSchedule()` is a `WorkSchedule` (hours `[start, end)` for each weekday 0–6), copied from `Profession.defaultSchedule()` whenever the profession changes, and `ColonistStatus.shouldWork` reads it. Change one colonist's hours by editing their schedule. Defaults: weekdays 1–5 08–18; farmers every day 08–22; baristas every day 14–22; unemployed never. Wages are paid per scheduled hour while the colonist has a workplace (see `ECONOMY_SYSTEM.md`); a colonist with over 24 unpaid hours quits once their shift is over.
 
 ## BaristaAction decides
 
 1. Assigned building isn't a `Restaurant` → done. A fetch, move or PrepareAction is running → wait.
-2. Orders (from the `BaristaJob`, oldest first), even after the shift ends: WAITING → `PrepareAction` (the item's `getPrepTicks()`; Muffin 10, Smoothie 7); READY → hand over if the customer is still in the restaurant, otherwise the food goes into the restaurant's inventory.
+2. Orders (from the `BaristaJob`, oldest first), even after the shift ends: WAITING → `PrepareAction` (the item's `getPrepTicks()`; Muffin 10, Smoothie 7); READY → hand over if the customer is still in the restaurant (and fire `SALE` with the held payment), otherwise the food goes into the restaurant's inventory.
 3. Shift over → nothing new. Not reported yet → Move to the restaurant.
-3b. No orders and HUNGRY or worse, in the restaurant → a free staff meal: `chooseFor(barista, true)` picks it like any order (the `free` flag is where cost will be skipped once money exists), it goes through `ORDER_PLACED` into their own job, is prepared as usual and eaten on the spot.
+3b. No orders and HUNGRY or worse, in the restaurant → a free staff meal: `chooseFor(barista, true)` picks it like any order (the `free` flag skips the price: staff meals cost nothing), it goes through `ORDER_PLACED` into their own job, is prepared as usual and eaten on the spot.
 4. For each ingredient in `menu.ingredientTargets()` the restaurant is short of (and whose class search isn't on cooldown) → `FetchAction(ClassSearch(missing))` into the restaurant's inventory, one at a time.
 5. Fully stocked → back to the restaurant, "Waiting for customers". `canStopNow()` is false while a fetch is carrying or an order is open.
+
+## TraderAction decides
+
+1. Assigned building isn't an `Exomarket` → done. A fetch or move is running → wait.
+2. Sell whatever the market holds towards each open `SellOrder` (even after the shift ends): `Exomarket.sell` takes the goods and returns the credits, then a `SALE` event shares them out by the market's split, the trader getting the seller's share (see `ECONOMY_SYSTEM.md`).
+3. Shift over → nothing new. Not reported yet → Move to the market.
+4. Oldest open sell order whose item search isn't on cooldown → `FetchAction(ClassSearch(remaining))` into the market's inventory, one order at a time.
+5. Nothing to fetch → back to the market, "Waiting for sell orders". `canStopNow()` is false while a fetch is carrying.
 
 ## Ordering food (`OrderFoodAction`)
 
 1. Find an on-shift barista of this restaurant on the tiles around (gives up after 10 ticks, or if the restaurant can make nothing).
-2. `OrderInteraction` (customer = c1, barista = c2): 5 ticks; the keep-going roll gets +60 (`rollBonus()`), doesn't need social battery (`needsBattery()`), no relationship cooldown. Small relationship change either way: PROXIMITY +1, PLATONIC ± (both friendlinesses) / 40. Completed → `Restaurant.chooseFor(customer)` (most filling item in stock; the place to add money later) and an `ORDER_PLACED` event; `EventManager` calls `Restaurant.placeOrder`, which takes the ingredients out of stock and gives the `Order` to the restaurant and the barista's `BaristaJob`.
+2. `OrderInteraction` (customer = c1, barista = c2): 5 ticks; the keep-going roll gets +60 (`rollBonus()`), doesn't need social battery (`needsBattery()`), no relationship cooldown. Small relationship change either way: PROXIMITY +1, PLATONIC ± (both friendlinesses) / 40. Completed → `Restaurant.chooseFor(customer)` (most filling item in stock that their wallet can pay for) and an `ORDER_PLACED` event; `EventManager` calls `Restaurant.placeOrder`, which takes the price from the customer's wallet (held by the order, refunded on cancel), takes the ingredients out of stock and gives the `Order` to the restaurant and the barista's `BaristaJob`.
 3. Wait for the food up to `60 × (200 + PATIENCE) / 200` ticks; then (or on leaving the building) cancel. A cancelled order that wasn't started gives its ingredients back; one already made stays in the restaurant.
 4. Take the food and `ConsumeAction` it. `FoodSearchAction` orders this way at its restaurant stage and only goes on to storage if the customer wasn't served.
 

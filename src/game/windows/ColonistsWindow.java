@@ -241,7 +241,7 @@ public class ColonistsWindow extends JPanel {
 
         AssignAction action = new AssignAction(selected, building);
         if (!game.getColony().performAction(action)) {
-            JOptionPane.showMessageDialog(this, "Invalid assignment!", "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Can't assign: wrong profession, no vacancy, or not enough credits for 24 hours of their pay.", "Error", JOptionPane.ERROR_MESSAGE);
             buildingDropdown.setSelectedItem("Unassigned");
         }
         updateColonistStats();

@@ -22,6 +22,8 @@ public enum GameEventType {
 
     ORDER_PLACED,
 
+    SALE,
+
     TIMELINE
 
 }

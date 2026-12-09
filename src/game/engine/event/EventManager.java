@@ -10,6 +10,7 @@ import game.engine.event.events.MineDamageEvent;
 import game.engine.event.events.MineObserveEvent;
 import game.engine.event.events.OrderPlacedEvent;
 import game.engine.event.events.ResourceProducedEvent;
+import game.engine.event.events.SaleEvent;
 import game.engine.event.events.TileGetNeighboursEvent;
 import game.engine.colonist.ColonistAvatar;
 import game.engine.Colony;
@@ -74,6 +75,10 @@ public class EventManager {
         eventBus.subscribe(GameEventType.ORDER_PLACED, event -> {
             OrderPlacedEvent placed = (OrderPlacedEvent) event.data();
             placed.order().getRestaurant().placeOrder(placed.order());
+        });
+        eventBus.subscribe(GameEventType.SALE, event -> {
+            SaleEvent sale = (SaleEvent) event.data();
+            game.getColony().getTreasury().applySale(sale.total(), sale.split(), sale.seller(), sale.what());
         });
     }
 }

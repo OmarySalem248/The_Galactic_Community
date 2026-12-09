@@ -9,6 +9,8 @@ import game.engine.colonist.career.job.Job;
 import game.engine.colonist.personality.Personality;
 import game.engine.colonist.personality.PersonalityFactory;
 import game.engine.colonist.personality.PersonalityTraits;
+import game.engine.economy.Payroll;
+import game.engine.economy.Wallet;
 import game.engine.colonist.career.profession.Profession;
 import game.engine.colonist.career.profession.ProfessionRegistry;
 import game.engine.Colony;
@@ -128,6 +130,27 @@ public class Colonist {
     private final EffectsManager effects = new EffectsManager();
 
     private Inventory inv = new Inventory(100);
+
+    // ----- Money -----
+    private final Wallet wallet = new Wallet();
+    // Hours worked without pay, net: +1 per unpaid hour, -1 per paid hour, never reset (survives quitting and rehiring)
+    private int unpaidHours = 0;
+
+    /** How this Utopian stands toward their work. Only WORKING for now; striking comes later. */
+    public enum WorkStance { WORKING, STRIKING }
+
+    public Wallet getWallet() { return wallet; }
+    public WorkStance getWorkStance() { return WorkStance.WORKING; }
+
+    // Changed by Payroll on the clock thread before colonists tick; read on the colonist's own thread
+    public synchronized int getUnpaidHours() { return unpaidHours; }
+    public synchronized void recordUnpaidHour() { unpaidHours++; }
+    public synchronized void recordPaidHour() { unpaidHours = Math.max(0, unpaidHours - 1); }
+
+    /** Gone unpaid too long: quits at the end of their shift. */
+    public boolean wantsToQuit() {
+        return assignedBuilding != null && getUnpaidHours() > Payroll.QUIT_AFTER_UNPAID_HOURS;
+    }
 
 
 
@@ -340,6 +363,10 @@ public class Colonist {
 
     public Profession getProfession() {
         return  career.getCurrentProf();
+    }
+
+    public ColonistCareer getCareer() {
+        return career;
     }
 
     public Job getJob() {

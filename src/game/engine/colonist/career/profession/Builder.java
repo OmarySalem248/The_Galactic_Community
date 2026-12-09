@@ -1,5 +1,7 @@
 package game.engine.colonist.career.profession;
 
+import game.engine.economy.Industry;
+
 import game.engine.actions.colonistActions.workAction.building.EngineerCheckAction;
 import game.engine.colonist.career.job.BuildJob;
 import game.engine.colonist.career.job.Job;
@@ -22,5 +24,6 @@ public class Builder extends Profession {
         return new BuildJob();
     }
 
-
+    @Override
+    public Industry getIndustry() { return Industry.BUILDING; }
 }

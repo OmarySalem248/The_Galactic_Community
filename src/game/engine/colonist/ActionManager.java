@@ -249,6 +249,13 @@ public class ActionManager {
                 // Not tired: the recreation step below decides where to go
                 if (tired) goHome();
             }
+            // Gone unpaid too long: quit once the shift is wrapped up
+            if (colonist.wantsToQuit() && (queue.getWork() == null || queue.getWork().getComplete())) {
+                String workplace = colonist.getAssignedBuilding().getName();
+                colonist.unassignBuilding();
+                record(Importance.IMPORTANT, colonist, "quit their job at " + workplace + " after "
+                        + colonist.getUnpaidHours() + " unpaid hours");
+            }
         }
 
         // 5. Work

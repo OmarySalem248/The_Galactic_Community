@@ -15,6 +15,9 @@ public interface Preparable {
     /** Ticks to prepare one serving (before any skill modifier). */
     int getPrepTicks();
 
+    /** What one serving costs a paying customer, in credits. */
+    int getPrice();
+
     /** A fresh serving to hand over. */
     Item create();
 }

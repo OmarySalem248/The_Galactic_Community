@@ -22,6 +22,7 @@ public class Muffin extends Item implements Consumable, PreparableCafe {
     @Override public int getTime()      { return 4; }
     @Override public int getFilling()   { return 48; }
     @Override public int getPrepTicks() { return 10; }
+    @Override public int getPrice()     { return 10; }
     @Override public Item create()      { return new Muffin(); }
 
     @Override

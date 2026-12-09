@@ -4,6 +4,7 @@ import game.engine.buildings.dwelling.House;
 import game.engine.colonist.ActionManager;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.ColonistAvatar;
+import game.engine.economy.Payroll;
 import game.engine.event.EventManager;
 import game.engine.event.GameEventBus;
 import game.engine.event.timeline.Timeline;
@@ -52,6 +53,7 @@ public class Game {
         this.status = this.colony.getStatus();
 
         this.clock = new GameClock(this);
+        clock.schedule(new Payroll(colony, eventBus), Payroll.INTERVAL); // wages, every hour on the hour
         this.timeline = new Timeline(eventBus, clock);
 
     }

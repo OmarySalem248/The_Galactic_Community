@@ -7,6 +7,7 @@ import game.engine.colonist.HungerLevel;
 import game.engine.event.GameEvent;
 import game.engine.event.GameEventType;
 import game.engine.event.events.OrderPlacedEvent;
+import game.engine.event.events.SaleEvent;
 import game.engine.inventory.items.consumable.Consumable;
 import game.engine.inventory.items.consumable.food.Preparable;
 import game.engine.actions.colonistActions.workAction.WorkAction;
@@ -130,7 +131,12 @@ public class BaristaAction extends WorkAction {
         for (Tile tile : colonistam.getNearbyTiles()) {
             if (tile == null || tile.getBuilding() != restaurant) continue;
             for (ColonistAvatar other : tile.getColonists()) {
-                if (other.getColonist() == order.getCustomer() && order.deliver()) return;
+                if (other.getColonist() == order.getCustomer() && order.deliver()) {
+                    int paid = order.takePayment();
+                    if (paid > 0) colonistam.getEventBus().fire(new GameEvent<>(GameEventType.SALE, new SaleEvent(
+                            paid, restaurant.getSplit(), colonist, ((Item) order.getItem()).getName() + " at " + restaurant.getName())));
+                    return;
+                }
             }
         }
         order.cancel(); // customer gone (or cancelled meanwhile): the food stays in the restaurant

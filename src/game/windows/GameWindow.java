@@ -12,6 +12,7 @@ public class GameWindow {
 
     private final JLabel resLabel;
     private final JLabel gameUpdate;
+    private final JLabel creditsLabel;
     private final ColonistsWindow colonistWindow;
     private final JButton nextTurnBtn;
 
@@ -42,10 +43,14 @@ public class GameWindow {
         gameUpdate.setAlignmentX(Component.CENTER_ALIGNMENT);
         statsRow.add(Box.createVerticalStrut(5));
         statsRow.add(resLabel);
+        creditsLabel = new JLabel(" ", SwingConstants.CENTER);
+        creditsLabel.setFont(new Font("Monospaced", Font.PLAIN, 14));
+        creditsLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        statsRow.add(creditsLabel);
         statsRow.add(gameUpdate);
         statsRow.add(Box.createVerticalStrut(5));
 
-        JComboBox<String> viewDropdown = new JComboBox<>(new String[]{"Map", "Relationships", "Advanced Stats", "Advanced Timeline"});
+        JComboBox<String> viewDropdown = new JComboBox<>(new String[]{"Map", "Relationships", "Advanced Stats", "Advanced Timeline", "Economy"});
         JPanel viewRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 5));
         viewRow.add(new JLabel("View:"));
         viewRow.add(viewDropdown);
@@ -65,6 +70,9 @@ public class GameWindow {
         cardPanel.add(relPanel, "Relationships");
         cardPanel.add(statsPanel, "Advanced Stats");
         cardPanel.add(new TimelinePanel(game, colonistWindow, true), "Advanced Timeline");
+        EconomyPanel economyPanel = new EconomyPanel(game);
+        game.getClock().addTickListener(time -> SwingUtilities.invokeLater(economyPanel::refresh));
+        cardPanel.add(economyPanel, "Economy");
 
         viewDropdown.addActionListener(e -> {
             CardLayout cl = (CardLayout) cardPanel.getLayout();
@@ -135,6 +143,7 @@ public class GameWindow {
 
         resLabel.setText(game.getColony().getResources().toString());
         gameUpdate.setText(game.getStatus());
+        creditsLabel.setText("Credits: " + game.getColony().getTreasury().getPlayerPool());
         colonistWindow.updateColonistDropdown();
         colonistWindow.updateColonistStats();
     }

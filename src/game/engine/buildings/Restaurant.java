@@ -2,6 +2,7 @@ package game.engine.buildings;
 
 import game.engine.colonist.Colonist;
 import game.engine.colonist.career.job.BaristaJob;
+import game.engine.economy.SaleSplit;
 import game.engine.inventory.Inventory;
 import game.engine.inventory.items.Item;
 import game.engine.inventory.items.consumable.food.Preparable;
@@ -17,6 +18,7 @@ public abstract class Restaurant extends EmployingBuilding {
 
     private final Menu menu;
     private final List<Order> orders = new ArrayList<>();
+    private final SaleSplit split = SaleSplit.cafeDefault();
 
     /** @param menuKind what may go on the menu, e.g. PreparableCafe.class */
     public Restaurant(String name, int limit, int storage, Class<? extends Preparable> menuKind) {
@@ -26,22 +28,25 @@ public abstract class Restaurant extends EmployingBuilding {
 
     public Menu getMenu() { return menu; }
 
+    /** How each sale here is divided between the player, the serving barista and industries. */
+    public SaleSplit getSplit() { return split; }
+
     /** What a paying {@code customer} orders from the menu, or null if nothing will do. */
     public Preparable chooseFor(Colonist customer) {
         return chooseFor(customer, false);
     }
 
     /**
-     * What {@code customer} orders from the menu, or null if nothing will do.
-     * For now the most filling item the restaurant can make right now.
+     * What {@code customer} orders from the menu, or null if nothing will do:
+     * the most filling item the restaurant can make right now that they can afford.
      * @param free no charge (a staff meal): cost won't limit the choice, other preferences still will
      */
-    // shortcut: no money yet, so "what they can afford" is "what's in stock"; add the customer's means here (skip when free)
     public Preparable chooseFor(Colonist customer, boolean free) {
         Preparable best = null;
+        int means = free ? Integer.MAX_VALUE : customer.getWallet().getBalance();
         for (Menu.Entry entry : menu.entries()) {
             Preparable item = entry.item();
-            if (canMake(item) && (best == null || item.getFilling() > best.getFilling())) best = item;
+            if (canMake(item) && item.getPrice() <= means && (best == null || item.getFilling() > best.getFilling())) best = item;
         }
         return best;
     }
@@ -54,8 +59,9 @@ public abstract class Restaurant extends EmployingBuilding {
     }
 
     /**
-     * Takes the order (from the ORDER_PLACED event): its ingredients come out of stock and it goes
-     * to the restaurant's list and its barista's. Cancelled if the ingredients have gone meanwhile.
+     * Takes the order (from the ORDER_PLACED event): the customer pays (held until the hand-over), its
+     * ingredients come out of stock and it goes to the restaurant's list and its barista's.
+     * Cancelled if the ingredients have gone meanwhile or the customer can't pay.
      */
     public synchronized void placeOrder(Order order) {
         Inventory inv = getInv();
@@ -63,6 +69,15 @@ public abstract class Restaurant extends EmployingBuilding {
             if (!canMake(order.getItem())) {
                 order.cancel();
                 return;
+            }
+            // Paid up front and held by the order: refunded if it's cancelled, shared out on hand-over
+            int price = order.isFree() ? 0 : order.getItem().getPrice();
+            if (price > 0) {
+                if (!order.getCustomer().getWallet().trySpend(price, ((Item) order.getItem()).getName() + " at " + name)) {
+                    order.cancel();
+                    return;
+                }
+                order.holdPayment(price);
             }
             for (Map.Entry<Class<? extends Item>, Integer> need : order.getItem().getIngredients().entrySet()) {
                 Item ingredient = inv.getByClass(need.getKey()).getFirst().getItem();

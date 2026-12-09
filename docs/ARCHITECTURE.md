@@ -11,14 +11,14 @@ Each colonist decides for itself what to do. It acts on its own remembered map o
 What the simulation covers today:
 
 - **Time:** one tick is one in-game minute, run every (toggled depending on debug needs) ms of real time. Work hours, sleep and day boundaries follow the in-game clock.
-- **Work:** four working professions (Farmer, Builder, Woodcutter, Miner) each run their own work loop. A Tribe Leader profession exists for government.
+- **Work:** six working professions (Farmer, Builder, Woodcutter, Miner, Barista, Trader) each run their own work loop. A Tribe Leader profession exists for government.
 - **Needs:** energy (sleep at home), hunger (eat food from the inventory) and social contact (chats with nearby colonists).
 - **Exploration and memory:** colonists see through field-of-view ray casting and remember what they saw, which can go stale.
-- **Economy:** items, stacks, inventories, storage buildings and deliveries between buildings.
+- **Economy:** items, stacks, inventories, storage buildings and deliveries between buildings; credits, hourly wages, industry budgets and sales through cafés and the Exomarket (`ECONOMY_SYSTEM.md`).
 - **Society:** personalities, relationships, romance, marriage, pregnancy and a basic tribal government.
 - **World:** buildings, trees that regrow after felling, and an invisible 3D mine under the map.
 
-The starting game is a 35 × 25 map with a Farm, Lumber Mill, Mine, Engineering Hub and a Storage holding 10 seeds and 7 food bars. Six colonists start: two farmers, two builders, a woodcutter and a miner, each with a house.
+The starting game is a 35 × 25 map with a Farm, Lumber Mill, Mine, Engineering Hub, Exomarket and a Storage holding 10 seeds and 50 food bars. Seven colonists start: two farmers, two builders, a woodcutter, a miner and a trader, each with a house and 100 credits; the player has 1000 credits.
 
 ## Source layout
 
@@ -40,13 +40,14 @@ All code sits under `src/game`, about 11,300 lines of Java in two top-level pack
 | `engine.buildings` | Base building classes, the build menu and construction projects (`projects`); concrete buildings in `workplaces` (Farm, Mine, Lumber Mill, Engineering Hub, Tribe Centre, plant incubators), `dwelling` (House), `recreation` (Cafe, Park) and `misc` (Storage) | `Building`, `EmployingBuilding`, `Dwelling`, `StorageFacility`, `Farm`, `EngineeringHub`, `BuildingProject`, `PlantIncubater` |
 | `engine.environment` | Trees and other map objects | `EnviroObject`, `Tree`, `OakTree`, `BirchTree`, `GrowingTree` |
 | `engine.mine` | The invisible 3D mine | `MineMap`, `MineTile`, `CaveTile`, `MineTileGen` |
+| `engine.economy` | Credits: player pool, industry budgets, wages, wallets, sale splits, market prices | `Treasury`, `Payroll`, `Wallet`, `SaleSplit`, `Industry`, `PriceList` |
 | `engine.inventory` | Items, stacks, inventories and deliveries | `Item`, `ItemStack`, `Inventory`, `Delivery`, `ColonyInvMap`, `Resources` |
 | `engine.relationships` | Colonist-to-colonist relationships | `Relationship`, `RelationshipSet`, `RelationshipManager`, `RelationshipType` |
 | `engine.government` | Leadership and government types | `ColonyLeadership`, `Government`, `TribalGovernment`, `Anarchy` |
 | `engine.modes` | Global UI modes | `BuildMode` |
 | `windows` | Swing UI: main window, map, colonist list, relationships, tile and building panels | `GameWindow`, `MapPanel`, `ColonistsWindow`, `RelationshipPanel`, `TileWindow`, `buildingPanels.*` |
 
-Design docs are in `docs/`: this overview, `COLONIST_ACTIONS.md`, `BUILDING_SYSTEM.md`, `LUMBER_SYSTEM.md` and `MINING_SYSTEM.md`. Older design notes sit next to the code as plain-text files, for example `actions/Macro vs Micro Actions` and `map/MemoryMaps`.
+Design docs are in `docs/`: this overview, `COLONIST_ACTIONS.md`, `ECONOMY_SYSTEM.md`, `BUILDING_SYSTEM.md`, `LUMBER_SYSTEM.md` and `MINING_SYSTEM.md`. Older design notes sit next to the code as plain-text files, for example `actions/Macro vs Micro Actions` and `map/MemoryMaps`.
 
 ## Architecture
 
@@ -98,6 +99,7 @@ Because a macro keeps its own queue, a distracted colonist can set work aside an
 | Builder | `EngineerCheckAction` | Engineering Hub (4 workers) | Build on site if assigned; otherwise haul a missing material into a project at the hub, or join a project that needs hands. |
 | Woodcutter | `WoodCutAction` | Lumber Mill (2 workers) | Find a remembered or new tree, chop it, carry wood to the mill, move it to storage when the mill is nearly full. |
 | Miner | `MiningAction` | Mine (2 workers) | Enter the mine at depth 0, follow previous tunnels to a dead end, mine, carry stone, ore and gems out. |
+| Trader | `TraderAction` | Exomarket (2 workers) | Fetch goods the player put up for sale from storage into the market and sell them; each sale is split between player, trader and industries. |
 
 Woodcutters and miners drop off everything they carry at storage at the end of their shift.
 
