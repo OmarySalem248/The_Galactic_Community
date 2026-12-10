@@ -74,6 +74,11 @@ public class GameClock {
     public long getTick()  { return tick; }
     public int getTicc()   { return ticc; }
 
+    /** The current game time, for stamping things that happen outside a tick. */
+    public GameTime now() {
+        return new GameTime(minute, hour, day, getWeekday(), ticc);
+    }
+
     public void addTickListener(TickListener l) { listeners.add(l); }
 
     public void removeTickListener(TickListener l) { listeners.remove(l); }

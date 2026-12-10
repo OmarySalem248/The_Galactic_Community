@@ -9,6 +9,7 @@ import game.engine.buildings.workplaces.LumberMill;
 import game.engine.buildings.workplaces.Mine;
 import game.engine.buildings.recreation.Park;
 import game.engine.buildings.misc.Storage;
+import game.engine.buildings.misc.Utopilab;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -25,7 +26,8 @@ public enum BuildableBuilding {
     ENGINEERING_HUB(EngineeringHub::new),
     CAFE(Cafe::new),
     PARK(Park::new),
-    STORAGE(Storage::new);
+    STORAGE(Storage::new),
+    UTOPILAB(Utopilab::new);
 
     private final Supplier<Building> factory;
 

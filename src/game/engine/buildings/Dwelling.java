@@ -16,6 +16,11 @@ public abstract class Dwelling extends Building{
         this.residents = new ArrayList<>();
     }
 
+    /** Whether one more resident fits. */
+    public boolean hasRoom() {
+        return residents.size() < resLimit;
+    }
+
     public void addResident(Colonist resident){
         if((residents.size()+1)<=resLimit){
             resident.setDwelling(this);

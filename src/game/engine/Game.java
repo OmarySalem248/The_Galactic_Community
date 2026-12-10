@@ -1,13 +1,23 @@
 package game.engine;
 
+import game.engine.buildings.Building;
+import game.engine.buildings.Dwelling;
 import game.engine.buildings.dwelling.House;
+import game.engine.buildings.misc.Utopilab;
 import game.engine.colonist.ActionManager;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.ColonistAvatar;
+import game.engine.colonist.ColonistGen;
 import game.engine.economy.Payroll;
 import game.engine.event.EventManager;
+import game.engine.event.GameEvent;
 import game.engine.event.GameEventBus;
+import game.engine.event.GameEventType;
+import game.engine.event.events.UtopianReady;
+import game.engine.event.timeline.Category;
+import game.engine.event.timeline.Importance;
 import game.engine.event.timeline.Timeline;
+import game.engine.event.timeline.TimelineEntry;
 import game.engine.inventory.Resources;
 import game.engine.map.tiles.Tile;
 import game.engine.map.GameMap;
@@ -91,7 +101,38 @@ public class Game {
 
     public void addColonist(Colonist c, Tile starting){
         colony.addColonist(c);
-        map.addAvatar(new ColonistAvatar(c,starting));
+        ColonistAvatar avatar = new ColonistAvatar(c, starting);
+        avatar.setActionManager(new ActionManager(avatar, starting, eventBus));
+        map.addAvatar(avatar);
+    }
+
+    /** A home with room for one more, or null. */
+    public Dwelling findFreeHome() {
+        for (Building b : map.getBuildings()) {
+            if (b instanceof Dwelling d && d.hasRoom()) return d;
+        }
+        return null;
+    }
+
+    /**
+     * Brings a utopian out of the Utopilab: they appear on the lab's tile and move into a free home if
+     * there is one. False (nothing happens) if the lab requires a home and none is free.
+     * Runs on the clock thread at the start of a tick, before any colonist ticks.
+     */
+    public boolean spawnUtopian(UtopianReady ready) {
+        Utopilab lab = ready.lab();
+        Dwelling home = findFreeHome();
+        if (home == null && lab.isRequireHome()) return false;
+        if (lab.getCoords().isEmpty()) return false;
+
+        Colonist c = new ColonistGen(colony).fromDesign(ready.design());
+        addColonist(c, lab.getCoords().getFirst());
+        colony.initializeRelationships();
+        if (home != null) home.addResident(c);
+        colony.setStatus("The colony welcomes " + c.getName());
+        eventBus.fire(new GameEvent<>(GameEventType.TIMELINE, new TimelineEntry(clock.now(),
+                Importance.NOTABLE, Category.OTHER, c, "came out of the Utopilab")));
+        return true;
     }
 
 

@@ -91,6 +91,14 @@ public class Treasury {
         return true;
     }
 
+    /** The player spends {@code amount} from the pool on {@code what}. False (nothing taken) if the pool is short. */
+    public synchronized boolean spend(int amount, String what) {
+        if (amount < 0 || amount > playerPool) return false;
+        playerPool -= amount;
+        ledger.add("-" + amount + "  " + what);
+        return true;
+    }
+
     // ----- Sales -----
 
     /**

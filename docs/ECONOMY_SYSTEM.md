@@ -8,7 +8,7 @@ Money in Utopia is **credits**. Code is in `engine.economy`; the Exomarket and `
 
 | Holder | Class | Start | Who can spend it |
 | --- | --- | --- | --- |
-| Player pool | `Treasury` (on `Colony`) | 1000 | The player: wages, transfers into industries |
+| Player pool | `Treasury` (on `Colony`) | 1000 | The player: wages, transfers into industries, Utopilab utopians (`Treasury.spend`) |
 | Industry budgets | `Treasury` (one per `Industry`: Farming, Building, Woodcutting, Mining) | 0 | Only wages of that industry's workers. The player can never take them back out |
 | Colonist wallets | `Wallet` (on `Colonist`) | 100 each | The colonist: café meals |
 

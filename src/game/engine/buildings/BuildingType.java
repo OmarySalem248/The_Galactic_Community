@@ -9,7 +9,8 @@ public enum BuildingType {
     RESTRAUNT,
     SOCIAL,
     DWELLING,
-    GOVERNMENT;
+    GOVERNMENT,
+    LAB;
 
     /** Types colonists look for in memory when seeking recreation (Cafe, Park), employing or not. */
     public static final Set<BuildingType> RECREATION = EnumSet.of(RESTRAUNT, SOCIAL);

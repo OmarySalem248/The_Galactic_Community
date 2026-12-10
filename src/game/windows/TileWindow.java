@@ -4,6 +4,7 @@ package game.windows;
 import game.engine.buildings.workplaces.EngineeringHub;
 import game.engine.buildings.workplaces.Farm;
 import game.engine.buildings.*;
+import game.engine.buildings.misc.Utopilab;
 import game.engine.buildings.projects.BuildingProject;
 import game.engine.Game;
 import game.engine.map.tiles.Tile;
@@ -76,7 +77,7 @@ public class TileWindow {
             }
 
             // Show building stat panel
-            BuildingStatPanel statPanel = resolveStatPanel(building);
+            BuildingStatPanel statPanel = resolveStatPanel(building, game);
 
             TickListener refresher = time -> SwingUtilities.invokeLater(() -> statPanel.refresh(time));
             game.getClock().addTickListener(refresher);
@@ -226,9 +227,9 @@ public class TileWindow {
     // -------------------------------------------------------------------------
     // Resolve which stat panel to show for a given building
     // -------------------------------------------------------------------------
-    private BuildingStatPanel resolveStatPanel(Building building) {
-        // Add specific panel types here as you build them
-        // e.g. if (building instanceof Farm f) return new FarmStatPanel(f);
+    private BuildingStatPanel resolveStatPanel(Building building, Game game) {
+        // Panels that need the game go here; the rest come from the building itself
+        if (building instanceof Utopilab lab) return lab.getPanel(game);
         return building.getPanel();
     }
 

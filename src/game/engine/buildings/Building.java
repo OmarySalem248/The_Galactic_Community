@@ -97,7 +97,7 @@ public abstract class Building {
             case WORKPLACE, GOVERNMENT -> BuildCategory.WORKPLACES;
             case RESTRAUNT, SOCIAL     -> BuildCategory.RECREATION;
             case DWELLING              -> BuildCategory.DWELLINGS;
-            case STORAGE               -> BuildCategory.MISC;
+            case STORAGE, LAB          -> BuildCategory.MISC;
         };
     }
 

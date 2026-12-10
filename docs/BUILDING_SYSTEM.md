@@ -84,7 +84,18 @@ See `COLONIST_ACTIONS.md` for the full model.
 - UI updates off the Swing thread go through `SwingUtilities.invokeLater`.
 - No debug `System.out.println`.
 
-## 8. Known gaps
+## 8. The Utopilab
+
+A buildable building (`engine.buildings.misc.Utopilab`, type `LAB`, Misc category, 80 Wood + 80 Stone) where the player designs new utopians and grows them for credits. It employs nobody.
+
+- **Design** (`UtopianDesign`): name, sex, sexuality and every `PersonalityTraits` value (−100..100, starting at 0). Age is always 18 and they come out Unemployed.
+- **Price**: 1000 credits base (`BASE_PRICE`). Every positive trait point counts as used; every point a trait goes below 0 gives one back. Used points past the free points (`FREE_POINTS`, 0 for now) and the points given back are bought: point *k* costs `10 + 5 × ((k−1) / 25)`. Used points are capped at the lab's `getPointCap()` (200). Paid from the player pool with `Treasury.spend`.
+- **Growth tubes** (`GrowthTube`, a `Tickable` like `PlantIncubater`): one utopian per tube, 1440 ticks (24 in-game hours). The lab starts with one tube. When done, the tube fires `UTOPIAN_READY`; `EventManager` calls `Game.spawnUtopian`, which builds the colonist with `ColonistGen.fromDesign`, places them on the lab's tile with an `ActionManager`, adds relationships, moves them into a free home and puts a Notable entry on the timeline.
+- **Homes**: "Require a free home" (on by default). While on, Create needs a `Dwelling` with room, and a finished utopian waits in the tube (checking every hour) until a home is free or the player turns the requirement off.
+- **Panel** (`UtopilabPanel`): needs the `Game`, so `TileWindow.resolveStatPanel` gets it through `Utopilab.getPanel(game)` instead of `buildPanel()`.
+- **Later**: tube count and point cap are fields ready for building upgrades; skills can join the same points once skills are settled.
+
+## 9. Known gaps
 
 - No hub stat panel listing projects and their progress (the hub uses the default panel).
 - Project priority (`setPriority`) is never set, so all projects have priority 0 and ties fall to list order.

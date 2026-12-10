@@ -24,6 +24,8 @@ public enum GameEventType {
 
     SALE,
 
+    UTOPIAN_READY,
+
     TIMELINE
 
 }

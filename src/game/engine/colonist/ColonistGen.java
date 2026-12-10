@@ -1,5 +1,6 @@
 package game.engine.colonist;
 
+import game.engine.colonist.personality.Personality;
 import game.engine.colonist.personality.PersonalityFactory;
 import game.engine.colonist.career.profession.Profession;
 import game.engine.colonist.career.profession.Unemployed;
@@ -62,7 +63,20 @@ public class ColonistGen{
 
 
 
-    private String randomName(char sex) {
+    /** Energy and productivity of a fresh adult, as the starting colonists have (calcEnergy predates the 0–1000 energy scale). */
+    private static final int DESIGN_ENERGY = 1000;
+    private static final int DESIGN_PRODUCTIVITY = 1;
+
+    /** A utopian grown in the Utopilab from the player's design: always {@link UtopianDesign#START_AGE}, unemployed. */
+    public Colonist fromDesign(UtopianDesign d) {
+        Colonist c = new Colonist(colony, d.getName(), new Unemployed(), UtopianDesign.START_AGE,
+                DESIGN_ENERGY, DESIGN_PRODUCTIVITY, d.getSex(), new Personality(d.getTraits()));
+        c.togglesexuality(d.getSexuality());
+        c.setStatus("Fresh out of the Utopilab.");
+        return c;
+    }
+
+    public String randomName(char sex) {
         List<String> pool = (sex == 'M') ? maleNames : femaleNames;
         return pool.get(random.nextInt(pool.size()));
     }
