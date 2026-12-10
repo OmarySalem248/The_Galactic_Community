@@ -4,14 +4,17 @@ import game.engine.buildings.workplaces.Workshop;
 import game.engine.colonist.Colonist;
 import game.engine.crafting.CraftOrder;
 import game.engine.crafting.Recipe;
+import game.engine.event.GameEventBus;
 import game.engine.inventory.items.ItemStack;
 
 import javax.swing.*;
 import java.awt.*;
-import java.util.ArrayList;
 import java.util.List;
 
-/** Workshop panel (Factory, Crafts Area): place work orders, see open orders, staff, stock and recipes. */
+/**
+ * Workshop panel (Factory, Crafts Area): place work orders (each asks the nearest Engineering Hub for
+ * an engineer), see open orders, the engineers working here, stock and recipes.
+ */
 public class WorkshopPanel extends BuildingStatPanel {
 
     // Assigned in buildContent(), which runs inside the super constructor: no field initializers
@@ -20,8 +23,11 @@ public class WorkshopPanel extends BuildingStatPanel {
     private JPanel staffList;
     private JPanel invList;
 
-    public WorkshopPanel(Workshop workshop) {
+    private GameEventBus bus; // set after buildContent(); only read when an order is placed
+
+    public WorkshopPanel(Workshop workshop, GameEventBus bus) {
         super(workshop);
+        this.bus = bus;
         refresh();
     }
 
@@ -37,7 +43,7 @@ public class WorkshopPanel extends BuildingStatPanel {
         orderList = makeList();
         add(orderList);
 
-        addSection("Staff");
+        addSection("Engineers here");
         staffList = makeList();
         add(staffList);
 
@@ -66,7 +72,7 @@ public class WorkshopPanel extends BuildingStatPanel {
         JSpinner quantity = new JSpinner(new SpinnerNumberModel(10, 1, 999, 1));
         JButton make = new JButton("Place order");
         make.addActionListener(e -> {
-            workshop.addOrder(recipes.get(recipe.getSelectedIndex()), (Integer) quantity.getValue());
+            workshop.addOrder(recipes.get(recipe.getSelectedIndex()), (Integer) quantity.getValue(), bus);
             refresh();
         });
         row.add(recipe);
@@ -96,10 +102,11 @@ public class WorkshopPanel extends BuildingStatPanel {
             orderList.add(row);
         }
 
-        // Snapshot live lists: the clock threads mutate them while Swing reads
-        List<Colonist> staff = new ArrayList<>(workshop.getColonists());
+        List<Colonist> staff = workshop.getEngineers(); // a snapshot
         staffList.removeAll();
-        if (staff.isEmpty()) staffList.add(makeRow("  (none: assign someone to make orders)"));
+        if (staff.isEmpty()) {
+            staffList.add(makeRow(orders.isEmpty() ? "  (none)" : "  (none yet: an engineer from the nearest hub will come)"));
+        }
         for (Colonist c : staff) staffList.add(makeRow("  " + c.getName()));
 
         List<ItemStack> stacks = workshop.getInv().stacksCopy();

@@ -26,6 +26,8 @@ public enum GameEventType {
 
     UTOPIAN_READY,
 
+    ENGINEERING_REQUEST,
+
     TIMELINE
 
 }

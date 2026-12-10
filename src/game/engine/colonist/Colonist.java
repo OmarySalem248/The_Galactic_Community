@@ -4,6 +4,7 @@ import game.engine.buildings.EmployingBuilding;
 import game.engine.colonist.effects.EffectsManager;
 import game.engine.buildings.Dwelling;
 import game.engine.colonist.career.ColonistCareer;
+import game.engine.colonist.skills.SkillSet;
 import game.engine.colonist.career.WorkSchedule;
 import game.engine.colonist.career.job.Job;
 import game.engine.colonist.personality.Personality;
@@ -140,6 +141,12 @@ public class Colonist {
     public enum WorkStance { WORKING, STRIKING }
 
     public Wallet getWallet() { return wallet; }
+
+    // ----- Skills -----
+    private final SkillSet skills = new SkillSet();
+
+    /** How good they are at building, smelting and crafting. */
+    public SkillSet getSkills() { return skills; }
     public WorkStance getWorkStance() { return WorkStance.WORKING; }
 
     // Changed by Payroll on the clock thread before colonists tick; read on the colonist's own thread

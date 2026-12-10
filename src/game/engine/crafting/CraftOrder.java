@@ -2,7 +2,7 @@ package game.engine.crafting;
 
 /**
  * The player's order to make {@code quantity} of a recipe at a workshop. Placed from the Swing
- * thread, worked on by artisans on clock threads, so synchronized.
+ * thread, worked on by engineers on clock threads, so synchronized.
  */
 public class CraftOrder {
 

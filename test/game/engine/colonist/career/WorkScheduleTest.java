@@ -2,7 +2,7 @@ package game.engine.colonist.career;
 
 import game.engine.colonist.Colonist;
 import game.engine.colonist.career.profession.Barista;
-import game.engine.colonist.career.profession.Builder;
+import game.engine.colonist.career.profession.Engineer;
 import game.engine.colonist.career.profession.Profession;
 import game.engine.time.GameTime;
 import org.junit.jupiter.api.Test;
@@ -28,7 +28,7 @@ class WorkScheduleTest {
 
     @Test
     void defaultProfessionIsOffAtTheWeekend() {
-        WorkSchedule s = new Builder().defaultSchedule();
+        WorkSchedule s = new Engineer().defaultSchedule();
         assertTrue(s.isWorkTime(at(1, 17)));
         assertFalse(s.isWorkTime(at(1, 18)));
         assertFalse(s.isWorkTime(at(0, 10)));
@@ -37,7 +37,7 @@ class WorkScheduleTest {
 
     @Test
     void singleHoursCanBeToggled() {
-        WorkSchedule s = new Builder().defaultSchedule();
+        WorkSchedule s = new Engineer().defaultSchedule();
         s.setHour(2, 12, false); // a lunch break on weekday 2
         assertTrue(s.isWorkTime(at(2, 11)));
         assertFalse(s.isWorkTime(at(2, 12)));

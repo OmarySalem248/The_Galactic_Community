@@ -3,6 +3,7 @@ package game.windows;
 
 import game.engine.buildings.workplaces.EngineeringHub;
 import game.engine.buildings.workplaces.Farm;
+import game.engine.buildings.workplaces.Workshop;
 import game.engine.buildings.*;
 import game.engine.buildings.misc.Utopilab;
 import game.engine.buildings.projects.BuildingProject;
@@ -230,6 +231,7 @@ public class TileWindow {
     private BuildingStatPanel resolveStatPanel(Building building, Game game) {
         // Panels that need the game go here; the rest come from the building itself
         if (building instanceof Utopilab lab) return lab.getPanel(game);
+        if (building instanceof Workshop workshop) return workshop.getPanel(game);
         return building.getPanel();
     }
 

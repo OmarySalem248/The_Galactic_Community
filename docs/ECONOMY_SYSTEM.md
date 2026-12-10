@@ -9,10 +9,10 @@ Money in Utopia is **credits**. Code is in `engine.economy`; the Exomarket and `
 | Holder | Class | Start | Who can spend it |
 | --- | --- | --- | --- |
 | Player pool | `Treasury` (on `Colony`) | 1000 | The player: wages, transfers into industries, Utopilab utopians (`Treasury.spend`) |
-| Industry budgets | `Treasury` (one per `Industry`: Farming, Building, Woodcutting, Mining, Manufacturing) | 0 | Only wages of that industry's workers. The player can never take them back out |
+| Industry budgets | `Treasury` (one per `Industry`: Farming, Engineering, Woodcutting, Mining) | 0 | Only wages of that industry's workers. The player can never take them back out |
 | Colonist wallets | `Wallet` (on `Colonist`) | 100 each | The colonist: café meals, Internal Market purchases |
 
-The player moves credits pool → industry with `Treasury.transferToIndustry` (one-way). `Profession.getIndustry()` says which industry pays a profession: Farmer, Builder, Woodcutter and Miner have one, Smelter and Craftsman (`Artisan`) are paid by Manufacturing; Barista and Trader don't and are paid from the pool only.
+The player moves credits pool → industry with `Treasury.transferToIndustry` (one-way). `Profession.getIndustry()` says which industry pays a profession: Farmer, Engineer (Engineering), Woodcutter and Miner have one; Barista and Trader don't and are paid from the pool only.
 
 ## Wages
 
@@ -31,8 +31,8 @@ Every sale is divided by the selling building's `SaleSplit`: a player share, a s
 | Building | Seller | Default split |
 | --- | --- | --- |
 | Café (`Restaurant`) | Serving barista | 20% player, 40% barista, 40% Farming |
-| Exomarket | Trader | 60% player, 10% trader, 20% Manufacturing, 10% Mining |
-| Internal Market | Serving trader | 20% player, 30% trader, 30% Manufacturing, 10% Mining, 10% Woodcutting |
+| Exomarket | Trader | 60% player, 10% trader, 20% Engineering, 10% Mining |
+| Internal Market | Serving trader | 20% player, 30% trader, 30% Engineering, 10% Mining, 10% Woodcutting |
 
 A sale is announced with a `SALE` event (`SaleEvent`: total, split, seller, what); `EventManager` hands it to `Treasury.applySale`, so colonists never touch `Colony`.
 

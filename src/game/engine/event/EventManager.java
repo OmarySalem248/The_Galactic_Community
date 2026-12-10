@@ -1,5 +1,7 @@
 package game.engine.event;
 
+import game.engine.engineering.EngineeringRequest;
+
 
 import game.engine.event.events.BuildingCompleteEvent;
 import game.engine.event.events.ColonistCastRayEvent;
@@ -85,5 +87,7 @@ public class EventManager {
             UtopianReady ready = (UtopianReady) event.data();
             if (game.spawnUtopian(ready)) ready.tube().clear(); // else the tube holds them and asks again
         });
+        eventBus.subscribe(GameEventType.ENGINEERING_REQUEST, event ->
+                game.getColony().getEngineeringQueue().submit((EngineeringRequest) event.data()));
     }
 }

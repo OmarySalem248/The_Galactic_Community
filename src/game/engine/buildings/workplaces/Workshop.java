@@ -1,9 +1,16 @@
 package game.engine.buildings.workplaces;
 
+import game.engine.Game;
 import game.engine.buildings.BuildingType;
 import game.engine.buildings.EmployingBuilding;
+import game.engine.colonist.Colonist;
 import game.engine.crafting.CraftOrder;
 import game.engine.crafting.Recipe;
+import game.engine.engineering.Discipline;
+import game.engine.engineering.EngineeringRequest;
+import game.engine.event.GameEvent;
+import game.engine.event.GameEventBus;
+import game.engine.event.GameEventType;
 import game.engine.inventory.items.Item;
 import game.engine.inventory.items.ItemType;
 import game.windows.buildingPanels.BuildingStatPanel;
@@ -16,20 +23,43 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * A workplace where artisans turn inputs into goods (see {@code ArtisanAction}). The player places
- * {@link CraftOrder}s for this workshop's recipes; artisans fetch the inputs from storage, make one
- * unit at a time here and haul the output to storage.
+ * A workplace where engineers turn inputs into goods (see {@code WorkshopTaskAction}). Nobody is
+ * staffed here: the player places {@link CraftOrder}s, each fires an {@code ENGINEERING_REQUEST} that
+ * reaches the nearest Engineering Hub, and an engineer from there comes to fetch the inputs from
+ * storage, make one unit at a time here and haul the output to storage.
  */
 public abstract class Workshop extends EmployingBuilding {
 
-    private final List<CraftOrder> orders = new ArrayList<>();
+    /** Engineers that can work here at once (each on a different order). */
+    public static final int MAX_ENGINEERS = 2;
 
-    protected Workshop(String name, int limit, int storage) {
-        super(name, limit, storage, BuildingType.WORKPLACE);
+    private final List<CraftOrder> orders = new ArrayList<>();
+    private final List<Colonist> engineers = new ArrayList<>();
+    private BuildingStatPanel gamePanel;
+
+    protected Workshop(String name, int storage) {
+        super(name, MAX_ENGINEERS, storage, BuildingType.WORKPLACE);
     }
 
     /** What can be made here. */
     public abstract List<Recipe> getRecipes();
+
+    /** Which hub queue this workshop's orders go into. */
+    public abstract Discipline getDiscipline();
+
+    /** Nobody is employed at a workshop: engineers come from the hub for each order. */
+    @Override
+    public boolean canAssign(Colonist c) { return false; }
+
+    // ----- Engineers working here (changed by the hub as tasks are claimed and released) -----
+
+    public synchronized boolean hasEngineerSlot() { return engineers.size() < MAX_ENGINEERS; }
+
+    public synchronized void addEngineer(Colonist c) { if (!engineers.contains(c)) engineers.add(c); }
+
+    public synchronized void removeEngineer(Colonist c) { engineers.remove(c); }
+
+    public synchronized List<Colonist> getEngineers() { return List.copyOf(engineers); }
 
     // shortcut: always 1.0; workshop upgrades will raise it
     /** Crafting time is divided by this. */
@@ -40,7 +70,7 @@ public abstract class Workshop extends EmployingBuilding {
         return Math.max(1, (int) Math.round(recipe.ticks() / getSpeedMultiplier()));
     }
 
-    /** Item types this workshop's recipes make: what artisans haul to storage. */
+    /** Item types this workshop's recipes make: what engineers haul to storage. */
     public Set<ItemType> getOutputTypes() {
         Set<ItemType> types = EnumSet.noneOf(ItemType.class);
         for (Recipe r : getRecipes()) types.add(r.make().getType());
@@ -52,6 +82,15 @@ public abstract class Workshop extends EmployingBuilding {
         if (!getRecipes().contains(recipe) || quantity <= 0) return null;
         CraftOrder order = new CraftOrder(recipe, quantity);
         orders.add(order);
+        return order;
+    }
+
+    /** Places the order and asks for an engineer: fires {@code ENGINEERING_REQUEST} on {@code bus}. */
+    public CraftOrder addOrder(Recipe recipe, int quantity, GameEventBus bus) {
+        CraftOrder order = addOrder(recipe, quantity);
+        if (order != null) {
+            bus.fire(new GameEvent<>(GameEventType.ENGINEERING_REQUEST, new EngineeringRequest(this, order)));
+        }
         return order;
     }
 
@@ -86,8 +125,9 @@ public abstract class Workshop extends EmployingBuilding {
         }
     }
 
-    @Override
-    public BuildingStatPanel buildPanel() {
-        return new WorkshopPanel(this);
+    /** The order panel. Needs the game to fire requests from, so not {@link #buildPanel()}. */
+    public synchronized BuildingStatPanel getPanel(Game game) {
+        if (gamePanel == null) gamePanel = new WorkshopPanel(this, game.getEventBus());
+        return gamePanel;
     }
 }

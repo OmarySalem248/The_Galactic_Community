@@ -11,7 +11,7 @@ Every tick, a colonist's `ActionManager` picks what matters and ticks its queue.
    - c. Status = name of the queue's top action.
    - d. `queue.tick()`.
 3. **`ActionQueue`**. Wraps each action in a `QueuedAction` with a priority and two flags. Each tick it promotes pending actions to active, executes every active one, and drops those whose `execute()` returned true. Holds, for example, SleepAction, ChitChatAction, ConsumeAction and the WorkAction.
-4. **Macro action** (FarmAction, EngineerCheckAction, other WorkAction subclasses). "Micros in a trench coat." `execute()` calls `updateQueue()`, then ticks its own queue. It is finished only when it calls `setComplete(true)`. WorkActions are queued non-interruptible so they are never bumped mid-job.
+4. **Macro action** (FarmAction, EngineerAction, other WorkAction subclasses). "Micros in a trench coat." `execute()` calls `updateQueue()`, then ticks its own queue. It is finished only when it calls `setComplete(true)`. WorkActions are queued non-interruptible so they are never bumped mid-job.
 5. **Micro queue**. Same `ActionQueue` class, so macros nest: FarmAction queues a StoreAction, which queues its own Move/Collect/Deposit. SearchAction is a nested macro with its own micro queue (MoveAction, CollectDeliveryAction, DepositDeliveryAction).
 6. **`MicroAction.execute()`**. One small step per tick that changes the world (MoveAction, PlantAction, ConstructAction). Returns `false` to keep running (Move steps one tile), `true` when done.
 
@@ -98,7 +98,7 @@ Work hours are per colonist: `Colonist.getSchedule()` is a `WorkSchedule` (hours
 4. Oldest open sell order the market holds too little of, whose item search isn't on cooldown → `FetchAction(ClassSearch(shortfall))` into the market's inventory, one order at a time.
 5. Nothing to fetch → back to the market, "Waiting for sell orders" (Exomarket) or "Waiting for customers" (Internal Market: Utopians drive the purchase with `ShopAction`/`BuyInteraction`; the trader only has to be on duty). `canStopNow()` is false while a fetch is carrying.
 
-`ArtisanAction` (Smelter, Craftsman) is described in `CRAFTING_SYSTEM.md`.
+Workshop orders (`WorkshopTaskAction`) are described below and in `CRAFTING_SYSTEM.md`.
 
 ## Ordering food (`OrderFoodAction`)
 
@@ -118,17 +118,35 @@ Only queued at a manned restaurant that isn't the colonist's own workplace (staf
 5. Own incubators due → TendAction; mature ones whose yield fits (counting room already reserved by queued harvests) → HarvestAction. A harvest that no longer fits when it runs un-schedules itself so it is queued again later.
 6. Leftover food → StoreAction; full storage waits 120 ticks before trying again.
 
-## EngineerCheckAction decides
+## EngineerAction decides
 
-The builder's WorkAction (`WorkAction/Building/EngineerCheckAction`). `WorkAction/BuilderAction` is an empty, unused stub.
+The Engineer's WorkAction (`workAction/building/EngineerAction`). Engineers are staffed at an Engineering Hub and do building, smelting and crafting (see `BUILDING_SYSTEM.md`).
 
-1. FetchAction running → wait; when it completes, release the material claim and move the project to RECRUITING if fully stocked.
-2. ConstructAction queued → keep building; anything else in the micro queue (a Move) → wait for it.
-3. Own project is BUILDING → Move to the site, then queue a ConstructAction there. Own project is DONE → leave it.
-4. No hub assigned → idle. Not at the hub → Move there.
-5. At the hub: a COLLECTING project with an unclaimed material → claim it and start a FetchAction into the project's partition (skipped while that material's search is on cooldown).
-6. Otherwise, with no project of its own, join a RECRUITING (first) or BUILDING project with a free builder slot; joining a RECRUITING project moves it to BUILDING.
-7. Nothing → "Waiting at hub" / "Idle at hub". `canStopNow()` is false while a fetch is running; the hooks for early leave and reminders keep their defaults.
+1. A `WorkshopTaskAction` running → wait for it (its name is the status); when it completes, clear the job's workshop task.
+2. FetchAction running → wait; when it completes, release the material claim and move the project to RECRUITING if fully stocked.
+3. ConstructAction queued → keep building; anything else in the micro queue (a Move) → wait for it.
+4. Own project is BUILDING → Move to the site, then queue a ConstructAction there. Own project is DONE → leave it.
+5. No hub assigned → idle. Not at the hub → Move there.
+6. At the hub: `hub.chooseTask(...)` picks the most suitable work (skill first, then how long it has waited, then queue order):
+   - HAUL: claim a COLLECTING project's next material and start a FetchAction into its partition. If that material's search is on cooldown for this engineer, release it and choose again without hauling.
+   - JOIN: join a RECRUITING (first) or BUILDING project with a free builder slot; joining a RECRUITING project moves it to BUILDING.
+   - WORKSHOP: the order is already claimed for them; set it as the job's task and queue a `WorkshopTaskAction` (priority 30, parallel, not interruptible).
+7. Nothing → "Waiting at hub" / "Idle at hub".
+
+`canStopNow()` is false while a fetch is running or the `WorkshopTaskAction` can't stop. `setComplete(true)` (shift over, food run) releases a material claim and hands an unfinished workshop order back to the hub straight away. The hooks for early leave and reminders keep their defaults.
+
+## WorkshopTaskAction decides
+
+A plain `MacroAction` (not a WorkAction) for one claimed workshop order (`workAction/crafting/WorkshopTaskAction`).
+
+1. A fetch, store, Move or CraftAction running → wait.
+2. Order closed (done or cancelled) → `StoreAction` its output once, then `hub.finishWorkshopTask` and complete.
+3. Shift over → nothing new (EngineerAction ends it). Not at the workshop → Move there.
+4. Workshop at least 85% full → `StoreAction` an output type (storage full → retry in 120 ticks).
+5. One unit's inputs are here → `CraftAction`. Otherwise `FetchAction(ClassSearch)` for a missing input whose search isn't on cooldown.
+6. Every missing input on cooldown → `hub.releaseWorkshopTask(task, now + SEARCH_COOLDOWN_TICKS)` and complete.
+
+`canStopNow()` is false while carrying, storing or mid-craft.
 
 ## Generic macros
 
@@ -147,7 +165,7 @@ The builder's WorkAction (`WorkAction/Building/EngineerCheckAction`). `WorkActio
 | CollectDeliveryAction | Takes one handful (handful ÷ item weight) into a Delivery; one tick. |
 | DepositDeliveryAction | One handful into the target; done when empty or the target is full. |
 | Plant / Tend / Harvest | Farm work on one incubator. |
-| ConstructAction | Adds productivity to the project; the builder who finishes it fires BUILDING_COMPLETED. |
+| ConstructAction | Adds productivity to the project; the engineer who finishes it fires BUILDING_COMPLETED. |
 | SleepAction, ConsumeAction | Queued by the manager directly, not by work. |
 
 ## Gotchas

@@ -7,7 +7,7 @@ import game.engine.crafting.CraftOrder;
 import game.engine.event.timeline.Category;
 
 /**
- * An artisan making one unit of an order at their workshop. The inputs are taken out when it
+ * An engineer making one unit of an order at their workshop. The inputs are taken out when it
  * starts; the output goes into the workshop's inventory when it's done, even if the order was
  * cancelled meanwhile (it's stock like any other).
  */

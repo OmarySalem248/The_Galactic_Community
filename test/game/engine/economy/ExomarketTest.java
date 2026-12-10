@@ -54,7 +54,7 @@ class ExomarketTest {
         Treasury treasury = game.getColony().getTreasury();
         // 5 seeds at 10 + 10% tax = 55
         assertTrue(treasury.getBudget(Industry.MINING) >= 5, "mining's 10% of 55 credits");
-        assertTrue(treasury.getBudget(Industry.MANUFACTURING) >= 11, "manufacturing's 20% of 55 credits");
+        assertTrue(treasury.getBudget(Industry.ENGINEERING) >= 11, "engineering's 20% of 55 credits");
         assertTrue(trader.getWallet().getBalance() >= 100 + 5, "the trader's 10% on top of wages");
         assertTrue(treasury.recent().stream().anyMatch(l -> l.contains("UberrySeed")));
     }
@@ -75,7 +75,7 @@ class ExomarketTest {
         treasury.applySale(credits, market.getSplit(), trader, "chair");
         assertEquals(pool + 198, treasury.getPlayerPool(), "60%");
         assertEquals(wallet + 33, trader.getWallet().getBalance(), "10%");
-        assertEquals(66, treasury.getBudget(Industry.MANUFACTURING), "20%");
+        assertEquals(66, treasury.getBudget(Industry.ENGINEERING), "20%");
         assertEquals(33, treasury.getBudget(Industry.MINING), "10%");
     }
 }

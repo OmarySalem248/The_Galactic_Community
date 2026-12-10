@@ -8,6 +8,7 @@ import game.engine.buildings.projects.BuildingProject;
 import game.engine.colonist.personality.PersonalityFactory;
 import game.engine.colonist.Pregnancy;
 import game.engine.economy.Treasury;
+import game.engine.engineering.ColonyEngineeringEventQueue;
 import game.engine.government.ColonyLeadership;
 import game.engine.inventory.ColonyInvMap;
 import game.engine.inventory.Inventory;
@@ -52,6 +53,7 @@ public class Colony {
     private Inventory inv;
 
     private final Treasury treasury = new Treasury();
+    private final ColonyEngineeringEventQueue engineeringQueue = new ColonyEngineeringEventQueue();
 
     public Colony( Resources startingResources, GameMap map) {
         this.id = ID_GENERATOR.incrementAndGet();
@@ -71,9 +73,9 @@ public class Colony {
         Colonist Troy =  new Colonist(this,"Troy",ProfessionRegistry.get("Farmer"), 19,1000,1,'M',persfact.funGuy());
         colonists.add(Troy);
 
-        // Builders, for the engineering hub's projects
-        colonists.add(new Colonist(this,"Abed",ProfessionRegistry.get("Builder"),20,1000,1,'M',persfact.awkwardDude()));
-        colonists.add(new Colonist(this,"Annie",ProfessionRegistry.get("Builder"),19,1000,1,'F',persfact.perfectionist()));
+        // Engineers, for the engineering hub: building, smelting and crafting
+        colonists.add(new Colonist(this,"Abed",ProfessionRegistry.get("Engineer"),20,1000,1,'M',persfact.awkwardDude()));
+        colonists.add(new Colonist(this,"Annie",ProfessionRegistry.get("Engineer"),19,1000,1,'F',persfact.perfectionist()));
 
         // Woodcutter, for the lumber mill
         colonists.add(new Colonist(this,"Britta",ProfessionRegistry.get("WoodCutter"),28,1000,1,'F',persfact.comedian()));
@@ -116,6 +118,11 @@ public class Colony {
 
     public List<Colonist> getColonists() {
         return colonists;
+    }
+
+    /** Where workshops' requests for engineers arrive; each goes to the nearest Engineering Hub. */
+    public ColonyEngineeringEventQueue getEngineeringQueue() {
+        return engineeringQueue;
     }
 
     /** The player's credits, the industry budgets and the wage table. */
@@ -223,6 +230,7 @@ public class Colony {
         }
         building.claim(id);
         this.buildings.add(building);
+        if (building instanceof EngineeringHub hub) engineeringQueue.hubAdded(hub);
 
     }
 

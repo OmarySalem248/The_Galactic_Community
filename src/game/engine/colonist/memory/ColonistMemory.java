@@ -32,7 +32,7 @@ public class ColonistMemory {
     private final Map<Class<? extends Item>, SearchRecord> classSearchHistory = new HashMap<>();
     private final Map<ItemType, SearchRecord>              typeSearchHistory  = new HashMap<>();
 
-    private static final long SEARCH_COOLDOWN_TICKS = 360; // 6 hours
+    public static final long SEARCH_COOLDOWN_TICKS = 360; // 6 hours
 
     /** Indefinite mental notes: wants beyond survival, kept until fulfilled (see the desires package). */
     private final DesireSet desires = new BucketedDesireSet();

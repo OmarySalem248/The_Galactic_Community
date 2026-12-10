@@ -5,7 +5,7 @@ package game.engine.economy;
  * wages of colonists whose profession belongs to it; the player can't take them back out.
  */
 public enum Industry {
-    FARMING, BUILDING, WOODCUTTING, MINING, MANUFACTURING;
+    FARMING, ENGINEERING, WOODCUTTING, MINING;
 
     @Override
     public String toString() {

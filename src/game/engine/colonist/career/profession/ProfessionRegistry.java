@@ -13,11 +13,9 @@ public class ProfessionRegistry {
         register(new Farmer());
         register(new Miner());
         register(new Woodcutter());
-        register(new Builder());
+        register(new Engineer());
         register(new Barista());
         register(new Trader());
-        register(new Smelter());
-        register(new Craftsman());
         register(new TribeLeader());
     }
 

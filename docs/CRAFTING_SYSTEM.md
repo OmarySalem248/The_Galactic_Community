@@ -2,27 +2,36 @@
 
 Dec 10, 2026
 
-Raw materials become goods at **workshops**; Utopians buy goods at **Internal Markets** when a **desire** (an indefinite mental note) sends them shopping. Code: `engine.crafting`, `engine.buildings.workplaces` (`Workshop`, `Factory`, `CraftsArea`, `Market`, `InternalMarket`), `engine.colonist.desires`, `workAction.crafting`.
+Raw materials become goods at **workshops**; Utopians buy goods at **Internal Markets** when a **desire** (an indefinite mental note) sends them shopping. Code: `engine.crafting`, `engine.buildings.workplaces` (`Workshop`, `Factory`, `CraftsArea`, `Market`, `InternalMarket`), `engine.colonist.desires`, `engine.engineering`, `workAction.crafting`.
 
 ## Workshops
 
-| Building | Cost | Staff | Profession | Makes |
+| Building | Cost | Engineers at once | Queue | Makes |
 | --- | --- | --- | --- | --- |
-| Factory | 60 Wood, 120 Stone | 2 | Smelter | Copper/Iron/Gold ingot from 1 matching ore, 30 ticks each |
-| Crafts Area | 100 Wood, 20 Stone | 2 | Craftsman | Wooden chair (10 Wood, 60 ticks), Wooden table (20 Wood, 120 ticks) |
+| Factory | 60 Wood, 120 Stone | 2 | Smelting (`Discipline.SMELT`) | Copper/Iron/Gold ingot from 1 matching ore, 30 ticks each |
+| Crafts Area | 100 Wood, 20 Stone | 2 | Crafting (`Discipline.CRAFT`) | Wooden chair (10 Wood, 60 ticks), Wooden table (20 Wood, 120 ticks) |
 
 - `Recipe` (output supplier, inputs, ticks); `RecipeBook.FACTORY` / `CRAFTS_AREA` hold the lists. Add a recipe there to make it available. Tools go in `CRAFTS_AREA` once skills exist.
 - `Workshop.getSpeedMultiplier()` (1.0, a `shortcut:` for upgrades) divides the ticks: `craftTicks(recipe)`.
-- The player places `CraftOrder`s (recipe, quantity; cancellable) in the `WorkshopPanel`, like sell orders.
-- `Smelter` and `Craftsman` extend the abstract `Artisan`: `JobType.CRAFT`, paid by the **Manufacturing** industry, default weekday 08-18 hours. Both run `ArtisanAction`.
+- **Nobody is staffed at a workshop** (`canAssign` is false). Workshops are worked by **Engineers** from the nearest Engineering Hub (see `BUILDING_SYSTEM.md`), who also build. Paid by the **Engineering** industry, default weekday 08-18 hours.
 
-### ArtisanAction decides
+### From order to engineer
 
-1. Assigned building isn't a `Workshop` → done. A fetch, store, move or `CraftAction` is running → wait. Shift over → nothing new.
-2. Not reported yet → Move to the workshop.
-3. Output (`getOutputTypes()`: INGOT, FURNITURE) in the workshop, and it is 85% full or no orders are left → `StoreAction` of that type (to remembered storage). Storage full → retry in 120 ticks.
-4. Oldest open order whose inputs for one unit are here → `CraftAction`: takes the inputs at the start, counts down `craftTicks`, puts the output in the workshop and `addMade(1)`. Otherwise fetch the first missing input for the rest of the order (`FetchAction(ClassSearch)`), skipping inputs whose search is on cooldown; then the next order.
-5. Nothing to do → "Waiting for work orders" / "Waiting for materials". `canStopNow()` is false while carrying, storing or mid-craft.
+1. The player places a `CraftOrder` (recipe, quantity; cancellable) in the `WorkshopPanel`. `Workshop.addOrder(recipe, qty, bus)` adds it and fires `ENGINEERING_REQUEST` with an `EngineeringRequest(workshop, order)`.
+2. `EventManager` submits it to the colony's `ColonyEngineeringEventQueue`, which gives it to the **nearest** Engineering Hub as a `WorkshopTask` in that hub's smelting or crafting queue (or keeps it until a hub exists).
+3. An idle engineer at the hub picks it with `chooseTask` if it suits them best (skill, then waiting time, then queue order) and claims it: one engineer per order, at most 2 per workshop (`Workshop.getEngineers()`, shown in the panel as "Engineers here").
+4. They work the **whole order** with `WorkshopTaskAction`, then go back to the hub for the next task. The claim also stops two engineers over-making the same order.
+
+### WorkshopTaskAction decides
+
+1. A fetch, store, move or `CraftAction` is running → wait.
+2. Order closed (done or cancelled) → store the output once (`StoreAction`), then `finishWorkshopTask` and back to the hub.
+3. Shift over → nothing new; `EngineerAction` hands the order back to the hub when the shift ends. Not at the workshop → Move there.
+4. Output (`getOutputTypes()`: INGOT, FURNITURE) in the workshop and it is 85% full → `StoreAction` of that type (to remembered storage). Storage full → retry in 120 ticks.
+5. This order's inputs for one unit are here → `CraftAction`: takes the inputs at the start, counts down `craftTicks`, puts the output in the workshop and `addMade(1)`. Otherwise fetch the first missing input for the rest of the order (`FetchAction(ClassSearch)`), skipping inputs whose search is on cooldown.
+6. Every missing input on cooldown → the order goes back to the hub's queue, not to be picked up for 360 ticks (`releaseWorkshopTask`), and the engineer returns to the hub.
+
+`canStopNow()` is false while carrying, storing or mid-craft.
 
 ## Markets
 

@@ -65,7 +65,7 @@ class TreasuryTest {
         t.applySale(600, SaleSplit.marketDefault(), trader, "Diamond");
         assertEquals(360, t.getPlayerPool());
         assertEquals(60, t.getBudget(Industry.MINING));
-        assertEquals(120, t.getBudget(Industry.MANUFACTURING));
+        assertEquals(120, t.getBudget(Industry.ENGINEERING));
         assertEquals(160, trader.getWallet().getBalance());
     }
 

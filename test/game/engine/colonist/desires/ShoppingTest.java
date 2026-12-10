@@ -113,7 +113,7 @@ class ShoppingTest {
                 + w.customer().getStatus() + ", wants " + w.desires().all());
         assertEquals(1100 - 300, w.customer().getWallet().getBalance());
         assertEquals(traderWallet + 90, w.trader().getWallet().getBalance(), "trader's 30%");
-        assertEquals(90, treasury.getBudget(Industry.MANUFACTURING));
+        assertEquals(90, treasury.getBudget(Industry.ENGINEERING));
         assertEquals(30, treasury.getBudget(Industry.WOODCUTTING));
         assertFalse(w.desires().has("furnish:WoodenChair"), "fulfilled");
         assertEquals(1, w.market().getInv().getByClass(WoodenChair.class).getFirst().getQuantity());

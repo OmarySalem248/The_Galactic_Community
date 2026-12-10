@@ -11,14 +11,14 @@ Each colonist decides for itself what to do. It acts on its own remembered map o
 What the simulation covers today:
 
 - **Time:** one tick is one in-game minute, run every (toggled depending on debug needs) ms of real time. Work hours, sleep and day boundaries follow the in-game clock.
-- **Work:** six working professions (Farmer, Builder, Woodcutter, Miner, Barista, Trader) each run their own work loop. A Tribe Leader profession exists for government.
+- **Work:** six working professions (Farmer, Engineer, Woodcutter, Miner, Barista, Trader) each run their own work loop. A Tribe Leader profession exists for government.
 - **Needs:** energy (sleep at home), hunger (eat food from the inventory) and social contact (chats with nearby colonists).
 - **Exploration and memory:** colonists see through field-of-view ray casting and remember what they saw, which can go stale.
 - **Economy:** items, stacks, inventories, storage buildings and deliveries between buildings; credits, hourly wages, industry budgets and sales through cafés and the Exomarket (`ECONOMY_SYSTEM.md`).
 - **Society:** personalities, relationships, romance, marriage, pregnancy and a basic tribal government.
 - **World:** buildings, trees that regrow after felling, and an invisible 3D mine under the map.
 
-The starting game is a 35 × 25 map with a Farm, Lumber Mill, Mine, Engineering Hub, Exomarket and a Storage holding 10 seeds and 50 food bars. Seven colonists start: two farmers, two builders, a woodcutter, a miner and a trader, each with a house and 100 credits; the player has 1000 credits.
+The starting game is a 35 × 25 map with a Farm, Lumber Mill, Mine, Engineering Hub, Exomarket and a Storage holding 10 seeds and 50 food bars. Seven colonists start: two farmers, two engineers, a woodcutter, a miner and a trader, each with a house and 100 credits; the player has 1000 credits.
 
 ## Source layout
 
@@ -36,7 +36,7 @@ All code sits under `src/game`, about 11,300 lines of Java in two top-level pack
 | `engine.colonist.memory` | Memory, field of view, searches and to-do reminders | `ColonistMemory`, `FOVCalculator`, `MineMemory`, `ToDo`, `Search*` |
 | `engine.colonist.desires` | Wants beyond survival: indefinite mental notes, what notices them and when they're pursued | `Desire`, `DesireSet`, `BucketedDesireSet`, `Noticer`, `NoticerRegistry`, `DesireArbiter`, `FurnishHomeDesire` |
 | `engine.crafting` | Workshop recipes and work orders | `Recipe`, `RecipeBook`, `CraftOrder` |
-| `engine.colonist.career` | Professions and jobs | `Profession`, `ProfessionRegistry`, `Farmer`, `Builder`, `Woodcutter`, `Miner`, `TribeLeader`, `Job` |
+| `engine.colonist.career` | Professions and jobs | `Profession`, `ProfessionRegistry`, `Farmer`, `Engineer`, `Woodcutter`, `Miner`, `TribeLeader`, `Job` |
 | `engine.colonist.personality` | Traits and preset personalities | `Personality`, `PersonalityTraits`, `PersonalityFactory` |
 | `engine.actions` | Everything a colonist or the colony can do | `ActionQueue`, `QueuedAction`, macro, micro, work and interaction actions |
 | `engine.buildings` | Base building classes, the build menu and construction projects (`projects`); concrete buildings in `workplaces` (Farm, Mine, Lumber Mill, Engineering Hub, Tribe Centre, plant incubators), `dwelling` (House), `recreation` (Cafe, Park) and `misc` (Storage) | `Building`, `EmployingBuilding`, `Dwelling`, `StorageFacility`, `Farm`, `EngineeringHub`, `BuildingProject`, `PlantIncubater` |
@@ -98,11 +98,10 @@ Because a macro keeps its own queue, a distracted colonist can set work aside an
 | Profession | Work action | Workplace | Loop |
 | --- | --- | --- | --- |
 | Farmer | `FarmAction` | Farm (2 workers) | Store goods when the farm is 85% full, search for seeds if none, plant, tend and harvest own incubators. |
-| Builder | `EngineerCheckAction` | Engineering Hub (4 workers) | Build on site if assigned; otherwise haul a missing material into a project at the hub, or join a project that needs hands. |
+| Engineer | `EngineerAction` | Engineering Hub (4 workers) | Wait at the hub and take the most suitable task from its three queues: haul a missing material into a building project, join a project and build on site, or work a smelting or crafting order at its workshop (`WorkshopTaskAction`). See `BUILDING_SYSTEM.md` and `CRAFTING_SYSTEM.md`. |
 | Woodcutter | `WoodCutAction` | Lumber Mill (2 workers) | Find a remembered or new tree, chop it, carry wood to the mill, move it to storage when the mill is nearly full. |
 | Miner | `MiningAction` | Mine (2 workers) | Enter the mine at depth 0, follow previous tunnels to a dead end, mine, carry stone, ore and gems out. |
 | Trader | `TraderAction` | Exomarket or Internal Market (2 workers) | Fetch goods the player put up for sale from storage into the market; sell them to outside buyers (Exomarket) or wait for Utopians to buy them (Internal Market). Each sale is split between player, trader and industries. |
-| Smelter / Craftsman (`Artisan`) | `ArtisanAction` | Factory / Crafts Area (2 workers) | Work through the player's craft orders: fetch inputs from storage, make one unit at a time, store the output (`CRAFTING_SYSTEM.md`). |
 
 Woodcutters and miners drop off everything they carry at storage at the end of their shift.
 
@@ -118,13 +117,13 @@ Vision is ray casting on the real map, stopped by tiles that block vision. Memor
 
 Items are classes (`Wood`, `Stone`, `CopperOre`, `IronOre`, `GoldOre`, `Ruby`, `Diamond`, `UberrySeed`, `Utopiberry`, `UtopiaBar`) grouped by `ItemType`: FOOD, MEDICINE, SEED, RESOURCE, ORE and GEM. They are held in `ItemStack`s inside an `Inventory`.
 
-Goods moved for work travel in a `Delivery`, kept apart from the colonist's own items so they are never mixed. `ColonyInvMap` totals what all storage buildings hold, so the colony can refuse projects it cannot afford. It does not collect materials; builders do.
+Goods moved for work travel in a `Delivery`, kept apart from the colonist's own items so they are never mixed. `ColonyInvMap` totals what all storage buildings hold, so the colony can refuse projects it cannot afford. It does not collect materials; engineers do.
 
 ### Buildings and construction
 
 `Building` has a storage size and a `BuildingType` (workplace, restaurant, social, dwelling, storage, government); the type also decides its build-menu category, and `BuildingType.RECREATION` is what colonists look for when relaxing, so a Cafe and a Park look the same to them. Buildings people can be assigned to work at extend `EmployingBuilding`, which adds the worker list, a worker limit and each building's own `canAssign(Colonist)` rule (Farm, Lumber Mill, Mine, Engineering Hub, Tribe Centre). Dwellings (House), storage and recreation (Park, Cafe) are plain buildings with no workers.
 
-A `BuildingProject` lives on the Engineering Hub. Builders claim missing materials so two never fetch the same thing, deliver them into the project, then do the work: 0.5 work ticks per unit of material weight. When it finishes, a `BUILDING_COMPLETE` event places the building on the map.
+A `BuildingProject` lives on the Engineering Hub. Engineers claim missing materials so two never fetch the same thing, deliver them into the project, then do the work: 0.5 work ticks per unit of material weight. When it finishes, a `BUILDING_COMPLETE` event places the building on the map.
 
 Farms grow plants in `PlantIncubater`s, which the clock ticks every 60 minutes. A plant needs tending on a schedule with a daily allowance, and dies after 1,440 minutes (one day) of neglect.
 
@@ -176,4 +175,4 @@ The annotations show a codebase mid-refactor toward macro/micro actions and memo
 **Observed in the code**
 
 - Nothing calls `ColonyLeadership.setLeadership` or `Government.assignJobs`, so the colony stays in Anarchy. This is deliberate for now: leadership will be reworked.
-- `Engineer`, `Leader` and `Following` exist but are not registered or used; `BuilderAction` is an empty shell next to `EngineerCheckAction`.
+- `Leader` and `Following` exist but are not registered or used.
