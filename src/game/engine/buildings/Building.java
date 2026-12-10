@@ -94,7 +94,7 @@ public abstract class Building {
     /** Which build-menu category this building is listed under, from its type. */
     public BuildCategory getCategory() {
         return switch (type) {
-            case WORKPLACE, GOVERNMENT -> BuildCategory.WORKPLACES;
+            case WORKPLACE, GOVERNMENT, MARKET -> BuildCategory.WORKPLACES;
             case RESTRAUNT, SOCIAL     -> BuildCategory.RECREATION;
             case DWELLING              -> BuildCategory.DWELLINGS;
             case STORAGE, LAB          -> BuildCategory.MISC;

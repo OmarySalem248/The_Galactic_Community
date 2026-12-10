@@ -17,11 +17,19 @@ class SaleSplitTest {
     }
 
     @Test
-    void marketDefaultIs80PlayerAnd10TraderAnd10Mining() {
+    void marketDefaultIs60Player10Trader20Manufacturing10Mining() {
         SaleSplit.Payout p = SaleSplit.marketDefault().divide(600);
-        assertEquals(480, p.player());
+        assertEquals(360, p.player());
         assertEquals(60, p.seller());
-        assertEquals(Map.of(Industry.MINING, 60), p.industries());
+        assertEquals(Map.of(Industry.MANUFACTURING, 120, Industry.MINING, 60), p.industries());
+    }
+
+    @Test
+    void internalMarketDefaultIs20Player30Trader30Manufacturing10Mining10Woodcutting() {
+        SaleSplit.Payout p = SaleSplit.internalMarketDefault().divide(300);
+        assertEquals(60, p.player());
+        assertEquals(90, p.seller());
+        assertEquals(Map.of(Industry.MANUFACTURING, 90, Industry.MINING, 30, Industry.WOODCUTTING, 30), p.industries());
     }
 
     @Test
@@ -36,7 +44,7 @@ class SaleSplitTest {
     void playerCanAddIndustriesButSharesMustTotal100() {
         SaleSplit split = SaleSplit.marketDefault();
         assertFalse(split.set(80, 10, Map.of(Industry.MINING, 10, Industry.WOODCUTTING, 10)));
-        assertEquals(80, split.getPlayerPct(), "refused: unchanged");
+        assertEquals(60, split.getPlayerPct(), "refused: unchanged");
 
         assertTrue(split.set(70, 10, Map.of(Industry.MINING, 10, Industry.WOODCUTTING, 10)));
         SaleSplit.Payout p = split.divide(100);

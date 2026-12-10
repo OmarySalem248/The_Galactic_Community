@@ -5,6 +5,7 @@ import game.engine.buildings.Building;
 import game.engine.buildings.SellOrder;
 import game.engine.buildings.workplaces.Exomarket;
 import game.engine.colonist.Colonist;
+import game.engine.inventory.items.furniture.WoodenChair;
 import game.engine.inventory.items.resources.Diamond;
 import game.engine.inventory.items.resources.Wood;
 import game.engine.inventory.items.seed.UberrySeed;
@@ -28,13 +29,13 @@ class ExomarketTest {
     }
 
     @Test
-    void sellingTakesGoodsFromTheMarketAtTheListPrice() {
+    void sellingTakesGoodsFromTheMarketAtTheListPricePlusExportTax() {
         Game game = new Game();
         Exomarket market = market(game);
         SellOrder order = market.addSellOrder(Diamond.class, 3);
         market.getInv().add(new Diamond(), 5);
 
-        assertEquals(3 * 600, market.sell(order));
+        assertEquals(3 * 660, market.sell(order), "600 list + 10% export tax");
         assertFalse(order.isOpen());
         assertEquals(2, market.getInv().getByClass(Diamond.class).getFirst().getQuantity());
         assertNull(market.addSellOrder(Wood.class, 0), "nothing to sell");
@@ -51,8 +52,30 @@ class ExomarketTest {
 
         assertFalse(order.isOpen(), "the trader never sold the seeds: " + order);
         Treasury treasury = game.getColony().getTreasury();
-        assertTrue(treasury.getBudget(Industry.MINING) >= 5, "mining's 10% of 50 credits");
+        // 5 seeds at 10 + 10% tax = 55
+        assertTrue(treasury.getBudget(Industry.MINING) >= 5, "mining's 10% of 55 credits");
+        assertTrue(treasury.getBudget(Industry.MANUFACTURING) >= 11, "manufacturing's 20% of 55 credits");
         assertTrue(trader.getWallet().getBalance() >= 100 + 5, "the trader's 10% on top of wages");
         assertTrue(treasury.recent().stream().anyMatch(l -> l.contains("UberrySeed")));
+    }
+
+    @Test
+    void aChairSellsFor330AndAllOfItIsSplit() {
+        Game game = new Game();
+        Exomarket market = market(game);
+        Colonist trader = market.getColonists().getFirst();
+        Treasury treasury = game.getColony().getTreasury();
+        int pool = treasury.getPlayerPool();
+        int wallet = trader.getWallet().getBalance();
+        SellOrder order = market.addSellOrder(WoodenChair.class, 1);
+        market.getInv().add(new WoodenChair(), 1);
+
+        int credits = market.sell(order);
+        assertEquals(330, credits);
+        treasury.applySale(credits, market.getSplit(), trader, "chair");
+        assertEquals(pool + 198, treasury.getPlayerPool(), "60%");
+        assertEquals(wallet + 33, trader.getWallet().getBalance(), "10%");
+        assertEquals(66, treasury.getBudget(Industry.MANUFACTURING), "20%");
+        assertEquals(33, treasury.getBudget(Industry.MINING), "10%");
     }
 }

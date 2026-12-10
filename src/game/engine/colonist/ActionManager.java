@@ -35,8 +35,19 @@ import game.engine.map.MemoryMap;
 import game.engine.map.tiles.Tile;
 import game.engine.time.GameTime;
 
+import game.engine.actions.colonistActions.genericMacroActions.MacroAction;
+import game.engine.colonist.desires.Desire;
+import game.engine.colonist.desires.DesireAction;
+import game.engine.colonist.desires.DesireArbiter;
+import game.engine.colonist.desires.DesireSet;
+import game.engine.colonist.desires.NoticeTrigger;
+import game.engine.colonist.desires.Noticer;
+import game.engine.colonist.desires.NoticerRegistry;
+
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 public class ActionManager {
 
@@ -65,6 +76,15 @@ public class ActionManager {
 
     private RecreationAction recreation = null;
 
+    // ----- Desires: indefinite mental notes (see the desires package) -----
+    private final DesireArbiter desireArbiter = new DesireArbiter();
+    /** The action going after a desire right now, or null. */
+    private MacroAction desireAction = null;
+    /** Triggers fired since the last tick, possibly from other threads (wallet), handled on ours. */
+    private final Set<NoticeTrigger> pendingTriggers = EnumSet.noneOf(NoticeTrigger.class);
+    private final Set<BuildingType> newlyRemembered = EnumSet.noneOf(BuildingType.class);
+    private boolean wasAtHome = false;
+
     private boolean workDone = false;
     private GameTime mentaltime = null;
 
@@ -85,6 +105,46 @@ public class ActionManager {
         memoryMap = new MemoryMap(startingTile);
         this.memory      = new ColonistMemory(memoryMap,eventBus);
         this.handfull = (100 - colonist.getAge())*2;
+        memoryMap.setOnBuildingRemembered(type -> {
+            synchronized (pendingTriggers) {
+                newlyRemembered.add(type);
+                pendingTriggers.add(NoticeTrigger.BUILDING_REMEMBERED);
+            }
+        });
+        colonist.getWallet().setOnChange(() -> notice(NoticeTrigger.WALLET_CHANGED));
+    }
+
+    /** Fire a notice trigger; handled at the start of this colonist's next tick, on their own thread. */
+    public void notice(NoticeTrigger trigger) {
+        synchronized (pendingTriggers) { pendingTriggers.add(trigger); }
+    }
+
+    /** Runs the noticers for whatever happened since last tick, and wakes desires it may have unblocked. */
+    private void processNotices(GameTime time) {
+        boolean atHome = status().getatHome();
+        if (atHome && !wasAtHome) notice(NoticeTrigger.ARRIVED_HOME);
+        wasAtHome = atHome;
+
+        EnumSet<NoticeTrigger> fired;
+        EnumSet<BuildingType> types;
+        synchronized (pendingTriggers) {
+            if (pendingTriggers.isEmpty()) return;
+            fired = EnumSet.copyOf(pendingTriggers);
+            types = newlyRemembered.isEmpty() ? EnumSet.noneOf(BuildingType.class) : EnumSet.copyOf(newlyRemembered);
+            pendingTriggers.clear();
+            newlyRemembered.clear();
+        }
+        DesireSet desires = memory.getDesires();
+        long now = time.tick();
+        for (BuildingType type : types) desires.onBuildingRemembered(type, this, now);
+        if (fired.contains(NoticeTrigger.WALLET_CHANGED)) desires.onWalletChanged(colonist.getWallet().getBalance(), this, now);
+        for (NoticeTrigger trigger : fired) {
+            for (Noticer noticer : NoticerRegistry.forTrigger(trigger)) noticer.notice(this, desires, time);
+        }
+    }
+
+    private boolean desireActive() {
+        return desireAction != null && !desireAction.getComplete();
     }
 
     // -------------------------------------------------------------------------
@@ -112,6 +172,7 @@ public class ActionManager {
         eventBus.fire(new GameEvent<>(GameEventType.COLONIST_OBSERVE, new ColonistObserveEvent(this,location)));
         this.mentaltime = time;
         memory.updateTime(mentaltime);
+        processNotices(time);
 
         // Work reminder due (e.g. plants need tending again) — back to work, even if asleep:
         // SleepAction wakes a colonist with work to do once they're rested enough.
@@ -216,6 +277,12 @@ public class ActionManager {
             recreation.setComplete(true);
             if (tired) goHome();
         }
+        // ...and the same for going after a desire, once it can be put down
+        if (desireActive() && (tired || onDuty)
+                && (!(desireAction instanceof DesireAction da) || da.canStopNow())) {
+            desireAction.setComplete(true);
+            if (tired) goHome();
+        }
 
         // 1. Sleep
         // Don't lie down if SleepAction would wake us straight away (rested enough + work to do),
@@ -223,7 +290,7 @@ public class ActionManager {
         // Nor while just setting out for recreation (energy is still under 1000 at the door).
         boolean restedForWork = colonist.getEnergy() >= 900 && status().getshouldWork() && !workDone;
         if (status().getatHome() && colonist.getEnergy() < 1000 && !restedForWork && !seekingFood
-                && !queue.isQueued(SleepAction.class) && !queue.isQueued(RecreationAction.class)) {
+                && !queue.isQueued(SleepAction.class) && !queue.isQueued(RecreationAction.class) && !desireActive()) {
             Tile homeTile = getFirstTile(colonist.getDwelling());
             queue.add(new QueuedAction(
                     new SleepAction(this), Integer.MAX_VALUE, false, true));
@@ -274,10 +341,10 @@ public class ActionManager {
         // 7. Recreation: off duty, not tired, and not still wrapping up a shift
         // (after an early leave the WorkAction stays queued, as it did when they walked home)
         boolean wrappingUp = !workDone && queue.isQueued(WorkAction.class);
-        if (!onDuty && !wrappingUp && !seekingFood && !queue.isQueued(RecreationAction.class)) {
+        if (!onDuty && !wrappingUp && !seekingFood && !queue.isQueued(RecreationAction.class) && !desireActive()) {
             if (tired) {
                 if (!status().getatHome()) goHome();
-            } else {
+            } else if (!pursueDesire(time)) {
                 seekRecreation(time);
             }
         }
@@ -339,6 +406,18 @@ public class ActionManager {
     // -------------------------------------------------------------------------
     // Recreation
     // -------------------------------------------------------------------------
+    /**
+     * 6.5 Desires: go after the most urgent desire nothing blocks, unless the arbiter prefers
+     * recreation (by default, while the social battery is above its urgency). True if one was queued.
+     */
+    private boolean pursueDesire(GameTime time) {
+        Desire desire = memory.getDesires().best(this, time.tick());
+        if (desire == null || !desireArbiter.prefersDesire(desire, colonist, time.tick())) return false;
+        desireAction = desire.pursue(this);
+        queue.add(new QueuedAction(desireAction, PRIORITY_RECREATION, false, true));
+        return true;
+    }
+
     /** Head for the nearest remembered park or cafe; with none in memory, go home. */
     private void seekRecreation(GameTime time) {
         // Memory first, so a park or cafe spotted since a failed search is used straight away

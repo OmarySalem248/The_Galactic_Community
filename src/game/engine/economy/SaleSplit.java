@@ -25,8 +25,15 @@ public class SaleSplit {
     /** Cafes: 20% player, 40% the serving barista, 40% farming. */
     public static SaleSplit cafeDefault() { return new SaleSplit(20, 40, Map.of(Industry.FARMING, 40)); }
 
-    /** The Exomarket: 80% player, 10% the trader, 10% mining. */
-    public static SaleSplit marketDefault() { return new SaleSplit(80, 10, Map.of(Industry.MINING, 10)); }
+    /** The Exomarket: 60% player, 10% the trader, 20% manufacturing, 10% mining. */
+    public static SaleSplit marketDefault() {
+        return new SaleSplit(60, 10, Map.of(Industry.MANUFACTURING, 20, Industry.MINING, 10));
+    }
+
+    /** Internal Markets: 20% player, 30% the trader, 30% manufacturing, 10% mining, 10% woodcutting. */
+    public static SaleSplit internalMarketDefault() {
+        return new SaleSplit(20, 30, Map.of(Industry.MANUFACTURING, 30, Industry.MINING, 10, Industry.WOODCUTTING, 10));
+    }
 
     public synchronized int getPlayerPct() { return playerPct; }
     public synchronized int getSellerPct() { return sellerPct; }

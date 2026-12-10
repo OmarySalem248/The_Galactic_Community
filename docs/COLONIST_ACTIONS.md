@@ -34,6 +34,7 @@ Every tick, a colonist's `ActionManager` picks what matters and ticks its queue.
 | WorkAction | 5 | yes | no |
 | ConsumeAction | 5 | yes | no |
 | RecreationAction | 4 | no | yes |
+| Desire action (ShopAction) | 4 | no | yes |
 | ChitChatAction / CoworkerInteract | 3 | yes | yes |
 | Search / Store / Tend (micro queue) | 100 | yes | yes |
 | Move (micro queue) | 10-30 | mixed | yes |
@@ -45,13 +46,15 @@ Tiredness is a `Tiredness` level from `Colonist.getTiredness()`: NIGHT_TIRED (en
 
 - **Collapsed / exhausted:** COLLAPSED → ExhaustionSleepAction on the spot (wakes at 150 + 2 x age) and stop evaluating. EXHAUSTED → go home, even mid-shift.
 - **Hunger** (`HungerLevel` from `Colonist.getHungerLevel()`; each level also does the ones below it): PECKISH (over 10) with food in the personal inventory → ConsumeAction. HUNGRY (over 30), off duty, standing in a restaurant → OrderFoodAction (see "Ordering food" below), at most once per 60 ticks. FAMISHED (over 50) with no food on them and no recent failed FOOD search → once the WorkAction `canStopNow()`, end it (calling `setReminder()`, but without setting `workDone`, so they go back to work once fed) and queue FoodSearchAction (nearest remembered restaurant first, then storage via SearchAction; found food goes into the inventory). While a food search is due or running: no sleeping at home, no new work, no recreation.
-0. **Leave recreation:** tired → end RecreationAction and go home; work due → end it.
+0. **Leave recreation:** tired → end RecreationAction and go home; work due → end it. The same for a desire action once its `canStopNow()` (not while carrying a purchase home).
 1. **Sleep:** at home with energy under 1000 (and not already rested enough for work, and not setting out for recreation) → queue SleepAction and stop evaluating. SleepAction wakes the colonist at 900+ energy with work due, or at 1000.
 2. **Early leave:** during the shift, if the WorkAction says `hasNothingLeftToDo()` → `setReminder()`, set `workDone`, go home if tired.
 3. **Shift over:** outside work hours, once `canStopNow()` → `setReminder()` (sets `workDone` if it returns true), complete the work, go home if tired.
 4. **Work:** in work hours, not exhausted, with no WorkAction queued and `!workDone` → build one from `profession.getWorkAction()` by reflection and queue it.
-5. **Recreation:** off duty and not wrapping up a shift. Tired → go home. Otherwise head for the nearest remembered building of a `BuildingType.RECREATION` type (Park, Cafe) (RecreationAction); none remembered → record a failed search (6-hour cooldown) and go home.
+5. **Desires, then recreation:** off duty, not wrapping up a shift, no recreation or desire action running. Tired → go home. Otherwise the most urgent unblocked desire (`DesireSet.best`) is pursued if `DesireArbiter` prefers it (urgency ≥ social battery; see `CRAFTING_SYSTEM.md`). Else head for the nearest remembered building of a `BuildingType.RECREATION` type (Park, Cafe) (RecreationAction); none remembered → record a failed search (6-hour cooldown) and go home.
 6. **Social:** each tick, an interaction with someone on a nearby tile in the same building (or both outdoors): CoworkerInteract if both are in their shared workplace, otherwise ChitChatAction. Needs both social batteries above 0 (unless spouses or family), and the pair's `Relationship` cooldown for that interaction to have passed.
+
+Before `evaluatePriorities` (every tick, asleep too), `processNotices` handles the notice triggers fired since last tick (arrived home, building remembered, wallet changed...): it re-files desires those could unblock and runs the matching noticers.
 
 Outside `evaluatePriorities` (every tick, asleep too): +1 hunger every 30 ticks, every 90 while asleep (and +1 per 5 energy spent, in `Colonist.modEnergy`). While asleep `Colonist.modHunger` won't raise hunger past 50, so nobody becomes famished in bed. Then `updateHungerEffect()` and the colonist's `EffectsManager` tick. FAMISHED with a failed FOOD search gives HungerEffect (−1 mood / 60 ticks), over 75 StarvationEffect (also −1 health / 60 ticks), over 90 ExtremeStarvationEffect (−2 health / 30 ticks instead); removed once hunger is 50 or less.
 
@@ -89,11 +92,13 @@ Work hours are per colonist: `Colonist.getSchedule()` is a `WorkSchedule` (hours
 
 ## TraderAction decides
 
-1. Assigned building isn't an `Exomarket` → done. A fetch or move is running → wait.
-2. Sell whatever the market holds towards each open `SellOrder` (even after the shift ends): `Exomarket.sell` takes the goods and returns the credits, then a `SALE` event shares them out by the market's split, the trader getting the seller's share (see `ECONOMY_SYSTEM.md`).
+1. Assigned building isn't a `Market` → done. A fetch or move is running → wait.
+2. At the Exomarket, sell whatever the market holds towards each open `SellOrder` (even after the shift ends): `Exomarket.sell` takes the goods and returns the credits (list price + export tax), then a `SALE` event shares them out by the market's split, the trader getting the seller's share (see `ECONOMY_SYSTEM.md`).
 3. Shift over → nothing new. Not reported yet → Move to the market.
-4. Oldest open sell order whose item search isn't on cooldown → `FetchAction(ClassSearch(remaining))` into the market's inventory, one order at a time.
-5. Nothing to fetch → back to the market, "Waiting for sell orders". `canStopNow()` is false while a fetch is carrying.
+4. Oldest open sell order the market holds too little of, whose item search isn't on cooldown → `FetchAction(ClassSearch(shortfall))` into the market's inventory, one order at a time.
+5. Nothing to fetch → back to the market, "Waiting for sell orders" (Exomarket) or "Waiting for customers" (Internal Market: Utopians drive the purchase with `ShopAction`/`BuyInteraction`; the trader only has to be on duty). `canStopNow()` is false while a fetch is carrying.
+
+`ArtisanAction` (Smelter, Craftsman) is described in `CRAFTING_SYSTEM.md`.
 
 ## Ordering food (`OrderFoodAction`)
 

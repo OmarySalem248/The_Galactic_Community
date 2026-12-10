@@ -9,10 +9,10 @@ Money in Utopia is **credits**. Code is in `engine.economy`; the Exomarket and `
 | Holder | Class | Start | Who can spend it |
 | --- | --- | --- | --- |
 | Player pool | `Treasury` (on `Colony`) | 1000 | The player: wages, transfers into industries, Utopilab utopians (`Treasury.spend`) |
-| Industry budgets | `Treasury` (one per `Industry`: Farming, Building, Woodcutting, Mining) | 0 | Only wages of that industry's workers. The player can never take them back out |
-| Colonist wallets | `Wallet` (on `Colonist`) | 100 each | The colonist: café meals |
+| Industry budgets | `Treasury` (one per `Industry`: Farming, Building, Woodcutting, Mining, Manufacturing) | 0 | Only wages of that industry's workers. The player can never take them back out |
+| Colonist wallets | `Wallet` (on `Colonist`) | 100 each | The colonist: café meals, Internal Market purchases |
 
-The player moves credits pool → industry with `Treasury.transferToIndustry` (one-way). `Profession.getIndustry()` says which industry pays a profession: Farmer, Builder, Woodcutter and Miner have one; Barista and Trader don't and are paid from the pool only.
+The player moves credits pool → industry with `Treasury.transferToIndustry` (one-way). `Profession.getIndustry()` says which industry pays a profession: Farmer, Builder, Woodcutter and Miner have one, Smelter and Craftsman (`Artisan`) are paid by Manufacturing; Barista and Trader don't and are paid from the pool only.
 
 ## Wages
 
@@ -31,7 +31,8 @@ Every sale is divided by the selling building's `SaleSplit`: a player share, a s
 | Building | Seller | Default split |
 | --- | --- | --- |
 | Café (`Restaurant`) | Serving barista | 20% player, 40% barista, 40% Farming |
-| Exomarket | Trader | 80% player, 10% trader, 10% Mining |
+| Exomarket | Trader | 60% player, 10% trader, 20% Manufacturing, 10% Mining |
+| Internal Market | Serving trader | 20% player, 30% trader, 30% Manufacturing, 10% Mining, 10% Woodcutting |
 
 A sale is announced with a `SALE` event (`SaleEvent`: total, split, seller, what); `EventManager` hands it to `Treasury.applySale`, so colonists never touch `Colony`.
 
@@ -44,13 +45,19 @@ A sale is announced with a `SALE` event (`SaleEvent`: total, split, seller, what
 ### The Exomarket
 
 - Every new world has one: `GameMap.getBasicMap()` places it at (4, 9). It employs up to 2 Traders. The starting colony has one Trader, Pierce.
-- Outside buyers pay fixed prices (`PriceList`, every price a multiple of 10): Stone 10, Wood 20, Uberry Seed 10, Utopiberry 10, Utopia Bar 20, Copper Ore 50, Iron Ore 60, Gold Ore 150, Ruby 400, Diamond 600.
-- The player puts goods up for sale in the Exomarket panel: a `SellOrder` (item, quantity), cancellable.
+- List prices (`PriceList`, every price a multiple of 10, shared by both markets): Stone 10, Wood 20, Uberry Seed 10, Utopiberry 10, Utopia Bar 20, Copper Ore 50, Iron Ore 60, Gold Ore 150, Ruby 400, Diamond 600, Copper Ingot 70, Iron Ingot 80, Gold Ingot 190, Wooden Chair 300, Wooden Table 600.
+- **Export tax**: outside buyers pay the list price + `Exomarket.EXPORT_TAX_PCT` (10%, rounded down), e.g. a chair sells for 330. The whole amount goes through the split.
+- The player puts goods up for sale in the market panel (`MarketPanel`, both markets): a `SellOrder` (item, quantity), cancellable.
 - `TraderAction` (see `COLONIST_ACTIONS.md`) fetches the goods from storage into the market and sells them: `Exomarket.sell(order)` takes them out of the market's inventory and returns the credits, then the trader fires `SALE`.
+
+### Internal Markets
+
+- Buildable (70 Wood, 70 Stone, 2 Traders), `BuildingType.MARKET`. Same sell orders and panel as the Exomarket; `Market` is the shared base.
+- Utopians buy one item at a time at the list price, from their wallet, from an on-duty trader (`ShopAction` → `BuyInteraction` → `InternalMarket.buy`), then fire `SALE` with the trader as seller. What sends them shopping is a desire: see `CRAFTING_SYSTEM.md`.
 
 ## UI
 
 - Stats row: player credits.
 - **Economy** view (`EconomyPanel`): player credits, industry budgets with a transfer button, wage per profession, recent transactions.
-- Exomarket panel (`ExomarketPanel`): sell form, open orders, traders, stock, price list, split editor. Café panel: menu prices and split editor.
-- Advanced Stats → Finances: wallet, hourly pay, unpaid hours, recent income and spending.
+- Market panel (`MarketPanel`, Exomarket and Internal Markets): sell form, open orders, traders, stock, price list (with the buyer's taxed price at the Exomarket), split editor. Café panel: menu prices and split editor.
+- Advanced Stats → Finances: wallet, hourly pay, unpaid hours, recent income and spending. Advanced Stats → Wants: the Utopian's desires and their urgency.

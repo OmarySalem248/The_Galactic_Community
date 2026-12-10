@@ -34,6 +34,8 @@ All code sits under `src/game`, about 11,300 lines of Java in two top-level pack
 | `engine.map.tiles` | Tile kinds and snapshots of what a colonist saw | `Tile`, `MemoryTile`, `FogTile`, `BuildingSnapshot`, `EnviroSnapshot`, `Coords` |
 | `engine.colonist` | The colonist, its body on the map and its decision-maker | `Colonist`, `ColonistAvatar`, `ActionManager`, `ColonistStatus`, `Pregnancy`, `ColonistGen` |
 | `engine.colonist.memory` | Memory, field of view, searches and to-do reminders | `ColonistMemory`, `FOVCalculator`, `MineMemory`, `ToDo`, `Search*` |
+| `engine.colonist.desires` | Wants beyond survival: indefinite mental notes, what notices them and when they're pursued | `Desire`, `DesireSet`, `BucketedDesireSet`, `Noticer`, `NoticerRegistry`, `DesireArbiter`, `FurnishHomeDesire` |
+| `engine.crafting` | Workshop recipes and work orders | `Recipe`, `RecipeBook`, `CraftOrder` |
 | `engine.colonist.career` | Professions and jobs | `Profession`, `ProfessionRegistry`, `Farmer`, `Builder`, `Woodcutter`, `Miner`, `TribeLeader`, `Job` |
 | `engine.colonist.personality` | Traits and preset personalities | `Personality`, `PersonalityTraits`, `PersonalityFactory` |
 | `engine.actions` | Everything a colonist or the colony can do | `ActionQueue`, `QueuedAction`, macro, micro, work and interaction actions |
@@ -47,7 +49,7 @@ All code sits under `src/game`, about 11,300 lines of Java in two top-level pack
 | `engine.modes` | Global UI modes | `BuildMode`, `AssignMode` (Colonist Stats "Assign on map": the next workplace clicked on the map becomes the Utopian's job; Esc cancels) |
 | `windows` | Swing UI: main window, map, colonist list, relationships, tile and building panels | `GameWindow`, `MapPanel`, `ColonistsWindow`, `RelationshipPanel`, `TileWindow`, `buildingPanels.*` |
 
-Design docs are in `docs/`: this overview, `COLONIST_ACTIONS.md`, `ECONOMY_SYSTEM.md`, `BUILDING_SYSTEM.md`, `LUMBER_SYSTEM.md` and `MINING_SYSTEM.md`. Older design notes sit next to the code as plain-text files, for example `actions/Macro vs Micro Actions` and `map/MemoryMaps`.
+Design docs are in `docs/`: this overview, `COLONIST_ACTIONS.md`, `ECONOMY_SYSTEM.md`, `CRAFTING_SYSTEM.md`, `BUILDING_SYSTEM.md`, `LUMBER_SYSTEM.md` and `MINING_SYSTEM.md`. Older design notes sit next to the code as plain-text files, for example `actions/Macro vs Micro Actions` and `map/MemoryMaps`.
 
 ## Architecture
 
@@ -99,7 +101,8 @@ Because a macro keeps its own queue, a distracted colonist can set work aside an
 | Builder | `EngineerCheckAction` | Engineering Hub (4 workers) | Build on site if assigned; otherwise haul a missing material into a project at the hub, or join a project that needs hands. |
 | Woodcutter | `WoodCutAction` | Lumber Mill (2 workers) | Find a remembered or new tree, chop it, carry wood to the mill, move it to storage when the mill is nearly full. |
 | Miner | `MiningAction` | Mine (2 workers) | Enter the mine at depth 0, follow previous tunnels to a dead end, mine, carry stone, ore and gems out. |
-| Trader | `TraderAction` | Exomarket (2 workers) | Fetch goods the player put up for sale from storage into the market and sell them; each sale is split between player, trader and industries. |
+| Trader | `TraderAction` | Exomarket or Internal Market (2 workers) | Fetch goods the player put up for sale from storage into the market; sell them to outside buyers (Exomarket) or wait for Utopians to buy them (Internal Market). Each sale is split between player, trader and industries. |
+| Smelter / Craftsman (`Artisan`) | `ArtisanAction` | Factory / Crafts Area (2 workers) | Work through the player's craft orders: fetch inputs from storage, make one unit at a time, store the output (`CRAFTING_SYSTEM.md`). |
 
 Woodcutters and miners drop off everything they carry at storage at the end of their shift.
 

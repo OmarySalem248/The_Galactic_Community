@@ -1,76 +1,77 @@
 package game.windows.buildingPanels;
 
-import game.engine.buildings.SellOrder;
-import game.engine.buildings.workplaces.Exomarket;
+import game.engine.buildings.workplaces.Workshop;
 import game.engine.colonist.Colonist;
-import game.engine.economy.PriceList;
-import game.engine.inventory.items.Item;
+import game.engine.crafting.CraftOrder;
+import game.engine.crafting.Recipe;
 import game.engine.inventory.items.ItemStack;
 
 import javax.swing.*;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
-/** Exomarket panel: put goods up for sale, see open sell orders, traders, stock, prices and the sale split. */
-public class ExomarketPanel extends BuildingStatPanel {
+/** Workshop panel (Factory, Crafts Area): place work orders, see open orders, staff, stock and recipes. */
+public class WorkshopPanel extends BuildingStatPanel {
 
     // Assigned in buildContent(), which runs inside the super constructor: no field initializers
-    private Exomarket market;
+    private Workshop workshop;
     private JPanel orderList;
-    private JPanel traderList;
+    private JPanel staffList;
     private JPanel invList;
 
-    public ExomarketPanel(Exomarket market) {
-        super(market);
+    public WorkshopPanel(Workshop workshop) {
+        super(workshop);
         refresh();
     }
 
     @Override
     protected void buildContent() {
-        market = (Exomarket) building;
+        workshop = (Workshop) building;
 
-        add(makeHeader("Sell"));
+        add(makeHeader("Make"));
         add(Box.createVerticalStrut(4));
-        add(sellRow());
+        add(orderRow());
 
-        addSection("Open sell orders");
+        addSection("Open work orders");
         orderList = makeList();
         add(orderList);
 
-        addSection("Traders");
-        traderList = makeList();
-        add(traderList);
+        addSection("Staff");
+        staffList = makeList();
+        add(staffList);
 
-        addSection("In the market");
+        addSection("In the workshop");
         invList = makeList();
         add(invList);
 
-        addSection("Prices (credits each)");
-        for (Map.Entry<Class<? extends Item>, Integer> e : PriceList.all().entrySet()) {
-            add(makeRow(String.format("  %-12s %4d", e.getKey().getSimpleName(), e.getValue())));
+        addSection("Recipes (one unit each)");
+        for (Recipe r : workshop.getRecipes()) {
+            add(makeRow("  " + r.getName() + ": " + inputsText(r) + ", " + workshop.craftTicks(r) + " ticks"));
         }
-
-        addSection("Split of each sale");
-        add(new SplitEditor(market.getSplit(), "Trader"));
     }
 
-    private JPanel sellRow() {
+    private static String inputsText(Recipe r) {
+        StringBuilder sb = new StringBuilder();
+        r.inputs().forEach((cls, n) -> sb.append(sb.isEmpty() ? "" : ", ").append(n).append(' ').append(cls.getSimpleName()));
+        return sb.toString();
+    }
+
+    private JPanel orderRow() {
         JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
         row.setOpaque(false);
         row.setAlignmentX(LEFT_ALIGNMENT);
-        List<Class<? extends Item>> items = new ArrayList<>(PriceList.all().keySet());
-        JComboBox<String> item = new JComboBox<>(items.stream().map(Class::getSimpleName).toArray(String[]::new));
+        List<Recipe> recipes = workshop.getRecipes();
+        JComboBox<String> recipe = new JComboBox<>(recipes.stream().map(Recipe::getName).toArray(String[]::new));
         JSpinner quantity = new JSpinner(new SpinnerNumberModel(10, 1, 999, 1));
-        JButton sell = new JButton("Put up for sale");
-        sell.addActionListener(e -> {
-            market.addSellOrder(items.get(item.getSelectedIndex()), (Integer) quantity.getValue());
+        JButton make = new JButton("Place order");
+        make.addActionListener(e -> {
+            workshop.addOrder(recipes.get(recipe.getSelectedIndex()), (Integer) quantity.getValue());
             refresh();
         });
-        row.add(item);
+        row.add(recipe);
         row.add(quantity);
-        row.add(sell);
+        row.add(make);
         row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
         return row;
     }
@@ -78,9 +79,9 @@ public class ExomarketPanel extends BuildingStatPanel {
     @Override
     public void refresh() {
         orderList.removeAll();
-        List<SellOrder> orders = market.getOrders();
+        List<CraftOrder> orders = workshop.getOrders();
         if (orders.isEmpty()) orderList.add(makeRow("  (none)"));
-        for (SellOrder o : orders) {
+        for (CraftOrder o : orders) {
             JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
             row.setOpaque(false);
             row.setAlignmentX(LEFT_ALIGNMENT);
@@ -96,12 +97,12 @@ public class ExomarketPanel extends BuildingStatPanel {
         }
 
         // Snapshot live lists: the clock threads mutate them while Swing reads
-        List<Colonist> traders = new ArrayList<>(market.getColonists());
-        traderList.removeAll();
-        if (traders.isEmpty()) traderList.add(makeRow("  (none: assign a Trader to sell)"));
-        for (Colonist c : traders) traderList.add(makeRow("  " + c.getName()));
+        List<Colonist> staff = new ArrayList<>(workshop.getColonists());
+        staffList.removeAll();
+        if (staff.isEmpty()) staffList.add(makeRow("  (none: assign someone to make orders)"));
+        for (Colonist c : staff) staffList.add(makeRow("  " + c.getName()));
 
-        List<ItemStack> stacks = market.getInv().stacksCopy();
+        List<ItemStack> stacks = workshop.getInv().stacksCopy();
         invList.removeAll();
         if (stacks.isEmpty()) invList.add(makeRow("  (empty)"));
         for (ItemStack s : stacks) invList.add(makeRow("  " + s));

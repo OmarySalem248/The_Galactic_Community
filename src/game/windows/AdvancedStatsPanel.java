@@ -9,7 +9,13 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import game.engine.colonist.ActionManager;
+import game.engine.colonist.ColonistAvatar;
+import game.engine.colonist.desires.Desire;
+
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -45,11 +51,12 @@ public class AdvancedStatsPanel extends JPanel {
         content.add(header);
         content.add(Box.createVerticalStrut(8));
 
-        JPanel columns = new JPanel(new GridLayout(1, 3, 12, 0));
+        JPanel columns = new JPanel(new GridLayout(1, 4, 12, 0));
         columns.setAlignmentX(LEFT_ALIGNMENT);
         columns.add(buildPersonalitySection());
         columns.add(buildMoodSection());
         columns.add(buildFinancesSection());
+        columns.add(buildWantsSection());
         columns.setMaximumSize(new Dimension(Integer.MAX_VALUE, columns.getPreferredSize().height));
         content.add(columns);
         content.add(Box.createVerticalStrut(12));
@@ -70,6 +77,7 @@ public class AdvancedStatsPanel extends JPanel {
         refreshPersonality();
         refreshMood();
         refreshFinances();
+        refreshWants();
         grid.repaint(); // current-hour outline moves with the clock
     }
 
@@ -145,6 +153,41 @@ public class AdvancedStatsPanel extends JPanel {
         unpaidValue.setText("Unpaid hours: " + colonist.getUnpaidHours());
         String log = String.join("\n", colonist.getWallet().recent());
         if (!log.equals(walletLog.getText())) walletLog.setText(log);
+    }
+
+    // ----- Wants (desires: indefinite mental notes) -----
+
+    private JTextArea wantsList;
+
+    private JPanel buildWantsSection() {
+        JPanel section = section("Wants");
+        wantsList = new JTextArea(8, 24);
+        wantsList.setEditable(false);
+        wantsList.setFont(ROW_FONT);
+        JScrollPane scroll = new JScrollPane(wantsList);
+        scroll.setAlignmentX(LEFT_ALIGNMENT);
+        section.add(scroll);
+        return section;
+    }
+
+    private void refreshWants() {
+        ActionManager am = null;
+        for (ColonistAvatar a : new ArrayList<>(game.getMap().getAvatars())) {
+            if (a.getColonist() == colonist) { am = a.getActionManager(); break; }
+        }
+        StringBuilder sb = new StringBuilder();
+        if (am != null) {
+            long now = game.getClock().getTick();
+            List<Desire> wants = am.getMemory().getDesires().all();
+            if (wants.isEmpty()) sb.append("(nothing)");
+            for (Desire d : wants) {
+                sb.append(d.describe()).append("\n  urgency ").append(d.urgency(now));
+                if (d.getCooldownUntil() > now) sb.append(", gave up for now");
+                sb.append('\n');
+            }
+        }
+        String text = sb.toString();
+        if (!text.equals(wantsList.getText())) wantsList.setText(text);
     }
 
     // ----- Work timetable -----

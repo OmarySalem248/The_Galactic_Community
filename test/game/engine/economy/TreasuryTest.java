@@ -63,8 +63,9 @@ class TreasuryTest {
         Treasury t = new Treasury(0);
         Colonist trader = colonist(game, "Trader");
         t.applySale(600, SaleSplit.marketDefault(), trader, "Diamond");
-        assertEquals(480, t.getPlayerPool());
+        assertEquals(360, t.getPlayerPool());
         assertEquals(60, t.getBudget(Industry.MINING));
+        assertEquals(120, t.getBudget(Industry.MANUFACTURING));
         assertEquals(160, trader.getWallet().getBalance());
     }
 

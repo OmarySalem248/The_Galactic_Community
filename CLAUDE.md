@@ -28,6 +28,7 @@ Read the relevant one before changing a system:
 - [`docs/LUMBER_SYSTEM.md`](docs/LUMBER_SYSTEM.md): environmental objects and woodcutting.
 - [`docs/MINING_SYSTEM.md`](docs/MINING_SYSTEM.md): the underground mine map and mining.
 - [`docs/ECONOMY_SYSTEM.md`](docs/ECONOMY_SYSTEM.md): credits, wages, industry budgets, sale splits, the Exomarket and traders.
+- [`docs/CRAFTING_SYSTEM.md`](docs/CRAFTING_SYSTEM.md): workshops (Factory, Crafts Area), Internal Markets, and desires (Utopians' mental notes that send them shopping).
 
 ## Conventions
 

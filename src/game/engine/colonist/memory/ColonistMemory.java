@@ -1,5 +1,7 @@
 package game.engine.colonist.memory;
 
+import game.engine.colonist.desires.BucketedDesireSet;
+import game.engine.colonist.desires.DesireSet;
 import game.engine.colonist.memory.search.SearchRecord;
 import game.engine.colonist.memory.search.SearchResult;
 import game.engine.environment.EnviroType;
@@ -31,6 +33,11 @@ public class ColonistMemory {
     private final Map<ItemType, SearchRecord>              typeSearchHistory  = new HashMap<>();
 
     private static final long SEARCH_COOLDOWN_TICKS = 360; // 6 hours
+
+    /** Indefinite mental notes: wants beyond survival, kept until fulfilled (see the desires package). */
+    private final DesireSet desires = new BucketedDesireSet();
+
+    public DesireSet getDesires() { return desires; }
 
     private GameTime mentalTime = new GameTime(0,0,0,0,0);
     private HashMap<TodoType, ArrayList<ToDo>> todoMap = new HashMap<>();

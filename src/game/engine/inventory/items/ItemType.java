@@ -6,5 +6,7 @@ public enum ItemType {
     SEED,
     RESOURCE,
     ORE,
-    GEM
+    GEM,
+    INGOT,
+    FURNITURE
 }

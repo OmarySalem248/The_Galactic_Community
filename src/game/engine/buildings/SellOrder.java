@@ -3,7 +3,7 @@ package game.engine.buildings;
 import game.engine.inventory.items.Item;
 
 /**
- * The player's order to sell {@code quantity} of an item at the Exomarket. Placed from the Swing
+ * The player's order to sell {@code quantity} of an item at a market. Placed from the Swing
  * thread, worked on by traders on clock threads, so synchronized.
  */
 public class SellOrder {

@@ -2,7 +2,10 @@ package game.engine.buildings;
 
 
 import game.engine.buildings.recreation.Cafe;
+import game.engine.buildings.workplaces.CraftsArea;
 import game.engine.buildings.workplaces.EngineeringHub;
+import game.engine.buildings.workplaces.Factory;
+import game.engine.buildings.workplaces.InternalMarket;
 import game.engine.buildings.workplaces.Farm;
 import game.engine.buildings.dwelling.House;
 import game.engine.buildings.workplaces.LumberMill;
@@ -27,7 +30,10 @@ public enum BuildableBuilding {
     CAFE(Cafe::new),
     PARK(Park::new),
     STORAGE(Storage::new),
-    UTOPILAB(Utopilab::new);
+    UTOPILAB(Utopilab::new),
+    FACTORY(Factory::new),
+    CRAFTS_AREA(CraftsArea::new),
+    INTERNAL_MARKET(InternalMarket::new);
 
     private final Supplier<Building> factory;
 
