@@ -1,6 +1,6 @@
 # Utopia — Project & Architecture Overview
 
-Dec 7, 2026 · @Omar
+Dec 10, 2026 · @Omar
 
 ## Overview
 
@@ -12,17 +12,19 @@ What the simulation covers today:
 
 - **Time:** one tick is one in-game minute, run every (toggled depending on debug needs) ms of real time. Work hours, sleep and day boundaries follow the in-game clock.
 - **Work:** six working professions (Farmer, Engineer, Woodcutter, Miner, Barista, Trader) each run their own work loop. A Tribe Leader profession exists for government.
-- **Needs:** energy (sleep at home), hunger (eat food from the inventory) and social contact (chats with nearby colonists).
+- **Needs:** energy (sleep at home), hunger (eat from the inventory, order at a café or go looking for food; going without brings hunger and starvation effects) and social contact (chats with nearby colonists).
+- **Wants:** desires, indefinite mental notes such as furnishing a home, that send Utopians shopping at Internal Markets (`CRAFTING_SYSTEM.md`).
 - **Exploration and memory:** colonists see through field-of-view ray casting and remember what they saw, which can go stale.
-- **Economy:** items, stacks, inventories, storage buildings and deliveries between buildings; credits, hourly wages, industry budgets and sales through cafés and the Exomarket (`ECONOMY_SYSTEM.md`).
+- **Economy:** items, stacks, inventories, storage buildings and deliveries between buildings; credits, hourly wages, industry budgets and sales through cafés, Internal Markets and the Exomarket (`ECONOMY_SYSTEM.md`); engineers smelt ore into ingots and craft furniture at workshops (`CRAFTING_SYSTEM.md`).
 - **Society:** personalities, relationships, romance, marriage, pregnancy and a basic tribal government.
 - **World:** buildings, trees that regrow after felling, and an invisible 3D mine under the map.
+- **New Utopians:** born to couples, or designed by the player and grown for credits in the Utopilab (`BUILDING_SYSTEM.md`).
 
 The starting game is a 35 × 25 map with a Farm, Lumber Mill, Mine, Engineering Hub, Exomarket and a Storage holding 10 seeds and 50 food bars. Seven colonists start: two farmers, two engineers, a woodcutter, a miner and a trader, each with a house and 100 credits; the player has 1000 credits.
 
 ## Source layout
 
-All code sits under `src/game`, about 11,300 lines of Java in two top-level packages: `engine` (the simulation) and `windows` (the Swing UI). `GameLauncher` builds a `Game` and opens the window.
+All code sits under `src/game`, about 17,900 lines of Java in two top-level packages: `engine` (the simulation) and `windows` (the Swing UI). `GameLauncher` builds a `Game` and opens the window.
 
 | Package | Responsibility | Key classes |
 | --- | --- | --- |
@@ -32,14 +34,17 @@ All code sits under `src/game`, about 11,300 lines of Java in two top-level pack
 | `engine.event` | Event bus and the handlers that change the real world; the event records are in `events` | `GameEventBus`, `EventManager`, `GameEventType`, event records |
 | `engine.map` | The real map and each colonist's remembered map | `GameMap`, `MemoryMap`, `SearchTile` |
 | `engine.map.tiles` | Tile kinds and snapshots of what a colonist saw | `Tile`, `MemoryTile`, `FogTile`, `BuildingSnapshot`, `EnviroSnapshot`, `Coords` |
-| `engine.colonist` | The colonist, its body on the map and its decision-maker | `Colonist`, `ColonistAvatar`, `ActionManager`, `ColonistStatus`, `Pregnancy`, `ColonistGen` |
+| `engine.colonist` | The colonist, its body on the map and its decision-maker; hunger and tiredness levels; Utopilab designs | `Colonist`, `ColonistAvatar`, `ActionManager`, `ColonistStatus`, `HungerLevel`, `Tiredness`, `Pregnancy`, `ColonistGen`, `UtopianDesign` |
+| `engine.colonist.effects` | Lasting conditions ticked on a colonist each tick | `Effect`, `EffectsManager`, `HungerEffect`, `StarvationEffect`, `ExtremeStarvationEffect` |
+| `engine.colonist.skills` | Skill level per engineering discipline (all start at 1; nothing raises them yet) | `SkillSet` |
 | `engine.colonist.memory` | Memory, field of view, searches and to-do reminders | `ColonistMemory`, `FOVCalculator`, `MineMemory`, `ToDo`, `Search*` |
 | `engine.colonist.desires` | Wants beyond survival: indefinite mental notes, what notices them and when they're pursued | `Desire`, `DesireSet`, `BucketedDesireSet`, `Noticer`, `NoticerRegistry`, `DesireArbiter`, `FurnishHomeDesire` |
 | `engine.crafting` | Workshop recipes and work orders | `Recipe`, `RecipeBook`, `CraftOrder` |
-| `engine.colonist.career` | Professions and jobs | `Profession`, `ProfessionRegistry`, `Farmer`, `Engineer`, `Woodcutter`, `Miner`, `TribeLeader`, `Job` |
+| `engine.engineering` | The Engineering Hub's task queues and how an engineer picks a task | `Discipline` (Build, Smelt, Craft), `ColonyEngineeringEventQueue`, `EngineeringRequest`, `EngineeringChoice`, `WorkshopTask` |
+| `engine.colonist.career` | Professions and jobs | `Profession`, `ProfessionRegistry`, `Farmer`, `Engineer`, `Woodcutter`, `Miner`, `Barista`, `Trader`, `TribeLeader`, `Unemployed`, `Job`, `BaristaJob`, `EngineerJob`, `FarmJob` |
 | `engine.colonist.personality` | Traits and preset personalities | `Personality`, `PersonalityTraits`, `PersonalityFactory` |
 | `engine.actions` | Everything a colonist or the colony can do | `ActionQueue`, `QueuedAction`, macro, micro, work and interaction actions |
-| `engine.buildings` | Base building classes, the build menu and construction projects (`projects`); concrete buildings in `workplaces` (Farm, Mine, Lumber Mill, Engineering Hub, Tribe Centre, plant incubators), `dwelling` (House), `recreation` (Cafe, Park) and `misc` (Storage) | `Building`, `EmployingBuilding`, `Dwelling`, `StorageFacility`, `Farm`, `EngineeringHub`, `BuildingProject`, `PlantIncubater` |
+| `engine.buildings` | Base building classes, the build menu and construction projects (`projects`); concrete buildings in `workplaces` (Farm, Mine, Lumber Mill, Engineering Hub, Factory, Crafts Area, Exomarket, Internal Market, Tribe Centre, plant incubators), `dwelling` (House), `recreation` (Cafe, Park) and `misc` (Storage, Utopilab) | `Building`, `EmployingBuilding`, `Restaurant`, `Workshop`, `Market`, `Dwelling`, `StorageFacility`, `Farm`, `EngineeringHub`, `BuildingProject`, `PlantIncubater`, `Utopilab`, `GrowthTube` |
 | `engine.environment` | Trees and other map objects | `EnviroObject`, `Tree`, `OakTree`, `BirchTree`, `GrowingTree` |
 | `engine.mine` | The invisible 3D mine | `MineMap`, `MineTile`, `CaveTile`, `MineTileGen` |
 | `engine.economy` | Credits: player pool, industry budgets, wages, wallets, sale splits, market prices | `Treasury`, `Payroll`, `Wallet`, `SaleSplit`, `Industry`, `PriceList` |
@@ -47,9 +52,9 @@ All code sits under `src/game`, about 11,300 lines of Java in two top-level pack
 | `engine.relationships` | Colonist-to-colonist relationships | `Relationship`, `RelationshipSet`, `RelationshipManager`, `RelationshipType` |
 | `engine.government` | Leadership and government types | `ColonyLeadership`, `Government`, `TribalGovernment`, `Anarchy` |
 | `engine.modes` | Global UI modes | `BuildMode`, `AssignMode` (Colonist Stats "Assign on map": the next workplace clicked on the map becomes the Utopian's job; Esc cancels) |
-| `windows` | Swing UI: main window, map, colonist list, relationships, tile and building panels | `GameWindow`, `MapPanel`, `ColonistsWindow`, `RelationshipPanel`, `TileWindow`, `buildingPanels.*` |
+| `windows` | Swing UI: main window, map, colonist list and stats, relationships, economy, timeline, tile and building panels | `GameWindow`, `MapPanel`, `ColonistsWindow`, `AdvancedStatsPanel`, `RelationshipPanel`, `EconomyPanel`, `TimelinePanel`, `TileWindow`, `buildingPanels.*` |
 
-Design docs are in `docs/`: this overview, `COLONIST_ACTIONS.md`, `ECONOMY_SYSTEM.md`, `CRAFTING_SYSTEM.md`, `BUILDING_SYSTEM.md`, `LUMBER_SYSTEM.md` and `MINING_SYSTEM.md`. Older design notes sit next to the code as plain-text files, for example `actions/Macro vs Micro Actions` and `map/MemoryMaps`.
+Design docs are in `docs/`: this overview, `COLONIST_ACTIONS.md`, `ECONOMY_SYSTEM.md`, `CRAFTING_SYSTEM.md`, `BUILDING_SYSTEM.md`, `LUMBER_SYSTEM.md` and `MINING_SYSTEM.md`. Plain-text notes next to the code (for example `actions/Macro vs Micro Actions`) are old working notes and may be out of date; the docs here win.
 
 ## Architecture
 
@@ -60,7 +65,7 @@ Each tick the clock wakes any due timers, then builds a conflict graph so coloni
 One tick, in order:
 
 1. Advance the clock by one minute and update the map's time.
-2. `TickScheduler` runs every due `Tickable` (plant incubators, regrowing trees) and reschedules those that ask for it.
+2. `TickScheduler` runs every due `Tickable` (plant incubators, regrowing trees, Utopilab growth tubes, the hourly `Payroll`) and reschedules those that ask for it.
 3. `ConflictGraph` groups colonists by shared tile and assigned building.
 4. Each group runs on a thread pool; each colonist's `ColonistAvatar.tick` runs its `ActionManager`, then updates its status.
 5. Tick listeners fire, which refreshes the UI.
@@ -75,16 +80,17 @@ A colonist is split into three objects. `Colonist` holds the data: name, age, en
 
 Each tick, `ActionManager.run` does this:
 
-1. Observe the surroundings (field of view into memory, and the 3 × 3 tiles it can touch via `COLONIST_OBSERVE`).
-2. If awake, evaluate priorities in order: sleep at home, leave work early if nothing is left, wrap up at shift end, start work, eat when hunger is over 40, then look for someone to chat with.
-3. Tick the action queue.
+1. Observe the surroundings (field of view into memory, and the 3 × 3 tiles it can touch via `COLONIST_OBSERVE`), then handle notices that may unblock desires.
+2. Raise hunger on a timer, update the hunger effect and tick the colonist's `EffectsManager` (asleep too).
+3. If awake, evaluate priorities: collapse, eat or look for food by hunger level, head home when exhausted, then recreation, work shifts, desires and chats. `COLONIST_ACTIONS.md` has the full order.
+4. Tick the action queue.
 
 ### Actions: macros, micros and the queue
 
 Every action extends `ColonistAction`, whose `execute()` returns true when it is done. Actions are wrapped in a `QueuedAction` with a priority, a parallel flag and an interruptible flag. `ActionQueue` promotes pending actions to active ones, lets a higher-priority action bump an interruptible one, and runs everything active each tick.
 
-- **Micro actions** do one concrete step: `MoveAction`, `PickupAction`, `DropAction`, `CollectDeliveryAction`, `DepositDeliveryAction`, `CheckAction`, `SleepAction`, `EatAction`, plus work steps such as `PlantAction`, `TendAction`, `HarvestAction`, `ChopAction`, `MineAction` and `ConstructAction`.
-- **Macro actions** hold their own micro queue and decide which micro to queue next in `updateQueue()`. The design note calls them "multiple micros in a trench coat". `SearchAction`, `EnviroSearchAction`, `FetchAction`, `DeliverAction`, `StoreAction` and `DropOffAction` are the shared macros.
+- **Micro actions** do one concrete step: `MoveAction`, `PickupAction`, `DropAction`, `CollectDeliveryAction`, `DepositDeliveryAction`, `CheckAction`, `SleepAction`, `ExhaustionSleepAction`, `EatAction`, plus work steps such as `PlantAction`, `TendAction`, `HarvestAction`, `ChopAction`, `MineAction` and `ConstructAction`.
+- **Macro actions** hold their own micro queue and decide which micro to queue next in `updateQueue()`. The design note calls them "multiple micros in a trench coat". `SearchAction`, `EnviroSearchAction`, `FetchAction`, `DeliverAction`, `StoreAction`, `DropOffAction`, `FoodSearchAction`, `OrderFoodAction`, `RecreationAction` and `ShopAction` are the shared macros.
 - **Work actions** are macros with shift hooks: `hasNothingLeftToDo()`, `canStopNow()` (false while carrying goods) and `setReminder()` (record when work is next needed).
 - **Interactions** (`ChitChatAction`, `FlirtAction`, `DateAction`, `ProposeAction`, `MarryAction`, `IntercourseAction`, `WorshipAction`, `LeaderSpeech` and others) involve two colonists, run for a fixed duration and change both relationships. `claim()` reserves both colonists so a pair has only one conversation at a time.
 - **Colony actions** (`AssignAction`, `BuildAction`) act on the colony as a whole.
@@ -99,6 +105,7 @@ Because a macro keeps its own queue, a distracted colonist can set work aside an
 | --- | --- | --- | --- |
 | Farmer | `FarmAction` | Farm (2 workers) | Store goods when the farm is 85% full, search for seeds if none, plant, tend and harvest own incubators. |
 | Engineer | `EngineerAction` | Engineering Hub (4 workers) | Wait at the hub and take the most suitable task from its three queues: haul a missing material into a building project, join a project and build on site, or work a smelting or crafting order at its workshop (`WorkshopTaskAction`). See `BUILDING_SYSTEM.md` and `CRAFTING_SYSTEM.md`. |
+| Barista | `BaristaAction` | Cafe | Prepare customers' orders (oldest first) and hand them over; fetch any ingredient the cafe is short of; eat a free staff meal when hungry. See `COLONIST_ACTIONS.md`. |
 | Woodcutter | `WoodCutAction` | Lumber Mill (2 workers) | Find a remembered or new tree, chop it, carry wood to the mill, move it to storage when the mill is nearly full. |
 | Miner | `MiningAction` | Mine (2 workers) | Enter the mine at depth 0, follow previous tunnels to a dead end, mine, carry stone, ore and gems out. |
 | Trader | `TraderAction` | Exomarket or Internal Market (2 workers) | Fetch goods the player put up for sale from storage into the market; sell them to outside buyers (Exomarket) or wait for Utopians to buy them (Internal Market). Each sale is split between player, trader and industries. |
@@ -115,13 +122,13 @@ Vision is ray casting on the real map, stopped by tiles that block vision. Memor
 
 ### Items, inventory and deliveries
 
-Items are classes (`Wood`, `Stone`, `CopperOre`, `IronOre`, `GoldOre`, `Ruby`, `Diamond`, `UberrySeed`, `Utopiberry`, `UtopiaBar`) grouped by `ItemType`: FOOD, MEDICINE, SEED, RESOURCE, ORE and GEM. They are held in `ItemStack`s inside an `Inventory`.
+Items are classes (`Wood`, `Stone`, `CopperOre`, `IronOre`, `GoldOre`, `Ruby`, `Diamond`, `CopperIngot`, `IronIngot`, `GoldIngot`, `UberrySeed`, `Utopiberry`, `UtopiaBar`, `Muffin`, `Smoothie`, `WoodenChair`, `WoodenTable`) grouped by `ItemType`: FOOD, MEDICINE, SEED, RESOURCE, ORE, GEM, INGOT and FURNITURE. They are held in `ItemStack`s inside an `Inventory`.
 
 Goods moved for work travel in a `Delivery`, kept apart from the colonist's own items so they are never mixed. `ColonyInvMap` totals what all storage buildings hold, so the colony can refuse projects it cannot afford. It does not collect materials; engineers do.
 
 ### Buildings and construction
 
-`Building` has a storage size and a `BuildingType` (workplace, restaurant, social, dwelling, storage, government); the type also decides its build-menu category, and `BuildingType.RECREATION` is what colonists look for when relaxing, so a Cafe and a Park look the same to them. Buildings people can be assigned to work at extend `EmployingBuilding`, which adds the worker list, a worker limit and each building's own `canAssign(Colonist)` rule (Farm, Lumber Mill, Mine, Engineering Hub, Tribe Centre). Dwellings (House), storage and recreation (Park, Cafe) are plain buildings with no workers.
+`Building` has a storage size and a `BuildingType` (workplace, restaurant, social, dwelling, storage, government, lab, market); the type also decides its build-menu category, and `BuildingType.RECREATION` (restaurant and social) is what colonists look for when relaxing, so a Cafe and a Park look the same to them. Buildings people can be assigned to work at extend `EmployingBuilding`, which adds the worker list, a worker limit and each building's own `canAssign(Colonist)` rule: Farm, Lumber Mill, Mine, Engineering Hub, Tribe Centre, the Cafe (a `Restaurant`), the Factory and Crafts Area (`Workshop`s) and the Exomarket and Internal Market (`Market`s). Dwellings (House), storage, the Park and the Utopilab are plain buildings with no workers.
 
 A `BuildingProject` lives on the Engineering Hub. Engineers claim missing materials so two never fetch the same thing, deliver them into the project, then do the work: 0.5 work ticks per unit of material weight. When it finishes, a `BUILDING_COMPLETE` event places the building on the map.
 
@@ -146,33 +153,16 @@ A `Personality` scores five traits: friendliness, humour, influence, romance and
 
 Every even hour, an awake colonist may start a chat with someone on the 3 × 3 tiles around them, in the same building or both outdoors. Chats last 5 to 20 ticks depending on both colonists' sociability. Romance can lead to marriage and pregnancy, and newborns get generated names.
 
-`ColonyLeadership` starts in `Anarchy`. `setLeadership` picks the most favoured living colonist as Tribe Leader and switches to `TribalGovernment`, which assigns unemployed adults to farms when food runs short. `GovernmentType` also lists democracy, monarchy, council, theocracy, fascism, socialism and communism, not yet built.
+`ColonyLeadership` starts in `Anarchy`. `setLeadership` picks the most favoured living colonist as Tribe Leader and switches to `TribalGovernment`, which assigns unemployed adults to farms when food runs short. `GovernmentType` also lists democracy, monarchy, council, theocracy, fascism, socialism and communism, not yet built. Nothing calls `setLeadership` or `Government.assignJobs` yet, so the colony stays in Anarchy; leadership is due for a rework. `Leader` and `Following` exist but are not registered or used.
 
 ### User interface
 
-`GameWindow` opens a Swing frame titled "Utopia" with a stats row, a view dropdown, "End Turn" (one tick) and "Auto Run" (start the clock). Views are `MapPanel`, `ColonistsWindow` and `RelationshipPanel`. Clicking a tile opens a `TileWindow` showing its contents, building panels such as `FarmPanel` and `IncPanel`, and a categorised build menu that creates projects. UI panels refresh as clock `TickListener`s.
+`GameWindow` opens a Swing frame titled "Utopia" with a stats row, a view dropdown, "End Turn" (one tick) and "Auto Run" (start the clock). Views include `MapPanel` (with the `TimelinePanel` beside it), `ColonistsWindow` (with the Advanced Stats view), `RelationshipPanel`, `EconomyPanel` and the Advanced Timeline. Clicking a tile opens a `TileWindow` showing its contents, building panels such as `FarmPanel` and `IncPanel`, and a categorised build menu that creates projects. UI panels refresh as clock `TickListener`s.
 
 ### Timeline
 
-`Timeline` (`engine.event.timeline`, owned by `Game`) records what colonists do as `TimelineEntry` objects (time, `Importance`, colonist, text), received as `TIMELINE` events on the bus. Moves come from the existing `COLONIST_MOVE` event. Levels, lowest first: Minute (moves, chops, pickups), Personal (eating, sleep, chats, work), Notable (relationship type changes, going hungry), Important (finishing a building, a failed food search), Urgent (starving, collapsing).
+`Timeline` (`engine.event.timeline`, owned by `Game`) records what colonists do as `TimelineEntry` objects (time, `Importance`, `Category`, colonist, text), received as `TIMELINE` events on the bus. Moves come from the existing `COLONIST_MOVE` event. Levels, lowest first: Minute (moves, chops, pickups), Personal (eating, sleep, chats, work), Notable (relationship type changes, going hungry), Important (finishing a building, a failed food search), Urgent (starving, collapsing). Categories say what part of life an entry is about: Job, Social, Health and Other (the default).
 
-- An action goes on the timeline by overriding `ColonistAction.timelineText()` (null means not recorded) and `timelineImportance()`. Each `ActionQueue` knows its owning `ActionManager`, which records an action when it finishes, micros inside macros included. For anything else, call `ColonistAction.record(...)` or `ActionManager.record(...)`.
+- An action goes on the timeline by overriding `ColonistAction.timelineText()` (null means not recorded), `timelineImportance()` and `timelineCategory()`. Each `ActionQueue` knows its owning `ActionManager`, which records an action when it finishes, micros inside macros included. For anything else, call `ColonistAction.record(...)` or `ActionManager.record(...)`.
 - Minute entries are kept in a separate advanced log, so they never push main entries out. Each log keeps the newest 5,000 entries.
-- The `TimelinePanel` to the right of the map shows Personal and above, with a tick box per importance level (any mix can be shown) and an All Utopians / Current Utopian switch; Current follows the colonist picked in the colonist window's dropdown. The "Advanced Timeline" view shows the Minute log.
-
-## Open work and observations
-
-The annotations show a codebase mid-refactor toward macro/micro actions and memory-only map access. These points come from the notes and the current code.
-
-**Planned or in progress, per the annotations**
-
-- **Map access overhaul.** `Map/MASSIVE OVERHAUL…` asks for colonists to stop touching the real map directly. Movement, vision, tree and mine changes now go through the event bus; the note weighs that against one event that hands each colonist its 3 × 3 interactable tiles, which `COLONIST_OBSERVE` now does.
-- **Movement rework.** `actions/queue/Rework destination` describes a `MoveManager` with a path queue. The later `Macro vs Micro Actions` note expects macros to make it obsolete; `MoveManager` is still in the source.
-- **Search as an inverted delivery.** `Map/Search Tile` describes a `SearchTile` as an imaginary destination for "I know what, not where" jobs. `Search deliver macros` describes `FetchAction` wrapping search and delivery so origin and destination stay in one place.
-- **Smarter colony inventory.** `ColonyInvMap` has a TODO to index resources by building, so colonists know where to look first.
-- **Future features.** Mine tile types with guaranteed drops, miner skill and tools, world generation to replace hard-coded tree placement, rock objects for mining, and the unbuilt government types.
-
-**Observed in the code**
-
-- Nothing calls `ColonyLeadership.setLeadership` or `Government.assignJobs`, so the colony stays in Anarchy. This is deliberate for now: leadership will be reworked.
-- `Leader` and `Following` exist but are not registered or used.
+- The `TimelinePanel` to the right of the map shows Personal and above, with a row of tick boxes per importance level and per category (any mix can be shown) and an All Utopians / Current Utopian switch; Current follows the colonist picked in the colonist window's dropdown. The "Advanced Timeline" view shows the Minute log, with the same category tick boxes.
