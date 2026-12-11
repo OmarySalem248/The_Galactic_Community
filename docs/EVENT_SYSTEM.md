@@ -60,6 +60,7 @@ Each building has its own synchronous `EventBus<BuildingEvent>`, for anyone who 
 | Event (`engine.buildings.events`) | Fired by |
 | --- | --- |
 | `WorkerAssigned(worker)` / `WorkerRemoved(worker)` | `EmployingBuilding.addColonist` / `removeColonist` |
+| `ResidentMovedIn(resident)` / `ResidentMovedOut(resident)` | `Dwelling.addResident` / `removeResident` (also when someone moves to another home) |
 | `OrderPlaced(order)` | `Restaurant.placeOrder`, once the order is taken |
 | `OrderServed(order)` | `Order.deliver`, on the restaurant the order belongs to |
 | `CraftOrderAdded(order)` | `Workshop.addOrder` |
