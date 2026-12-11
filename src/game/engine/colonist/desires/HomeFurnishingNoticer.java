@@ -1,5 +1,9 @@
 package game.engine.colonist.desires;
 
+import game.engine.colonist.events.ArrivedHome;
+import game.engine.colonist.events.ColonistEvent;
+import game.engine.colonist.events.HomeContentsChanged;
+import game.engine.event.EventBus;
 import game.engine.buildings.Building;
 import game.engine.buildings.Dwelling;
 import game.engine.colonist.ActionManager;
@@ -9,8 +13,6 @@ import game.engine.inventory.Inventory;
 import game.engine.map.tiles.BuildingSnapshot;
 import game.engine.time.GameTime;
 
-import java.util.EnumSet;
-import java.util.Set;
 
 /**
  * At home, a Utopian looks around (refreshing their memory of what's in it) and notes any furniture
@@ -19,12 +21,14 @@ import java.util.Set;
 public class HomeFurnishingNoticer implements Noticer {
 
     @Override
-    public Set<NoticeTrigger> triggers() {
-        return EnumSet.of(NoticeTrigger.ARRIVED_HOME, NoticeTrigger.HOME_CONTENTS_CHANGED);
+    public void subscribe(ActionManager am, EventBus<ColonistEvent> events) {
+        events.subscribe(ArrivedHome.class, e -> notice(am));
+        events.subscribe(HomeContentsChanged.class, e -> notice(am));
     }
 
-    @Override
-    public void notice(ActionManager am, DesireSet desires, GameTime time) {
+    private void notice(ActionManager am) {
+        DesireSet desires = am.getMemory().getDesires();
+        GameTime time = am.getTime();
         Dwelling home = am.getColonist().getDwelling();
         Building here = am.getCurrentTile().getBuilding();
         if (home == null || here != home) return;

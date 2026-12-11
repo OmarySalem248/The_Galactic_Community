@@ -37,15 +37,16 @@ import game.engine.actions.colonistActions.genericMacroActions.MacroAction;
 import game.engine.colonist.desires.Desire;
 import game.engine.colonist.desires.DesireAction;
 import game.engine.colonist.desires.DesireArbiter;
-import game.engine.colonist.desires.DesireSet;
-import game.engine.colonist.desires.NoticeTrigger;
-import game.engine.colonist.desires.Noticer;
+import game.engine.colonist.events.ArrivedHome;
+import game.engine.colonist.events.BuildingRemembered;
+import game.engine.colonist.events.ColonistEvent;
+import game.engine.colonist.events.WalletChanged;
+import game.engine.event.EventBus;
+import game.engine.event.QueuedEventBus;
 import game.engine.colonist.desires.NoticerRegistry;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
-import java.util.Set;
 
 public class ActionManager {
 
@@ -78,9 +79,8 @@ public class ActionManager {
     private final DesireArbiter desireArbiter = new DesireArbiter();
     /** The action going after a desire right now, or null. */
     private MacroAction desireAction = null;
-    /** Triggers fired since the last tick, possibly from other threads (wallet), handled on ours. */
-    private final Set<NoticeTrigger> pendingTriggers = EnumSet.noneOf(NoticeTrigger.class);
-    private final Set<BuildingType> newlyRemembered = EnumSet.noneOf(BuildingType.class);
+    /** This Utopian's own events, fired from any thread (wallet), handled at the start of their tick. */
+    private final QueuedEventBus<ColonistEvent> events = new QueuedEventBus<>();
     private boolean wasAtHome = false;
 
     private boolean workDone = false;
@@ -103,42 +103,29 @@ public class ActionManager {
         memoryMap = new MemoryMap(startingTile);
         this.memory      = new ColonistMemory(memoryMap,eventBus);
         this.handfull = (100 - colonist.getAge())*2;
-        memoryMap.setOnBuildingRemembered(type -> {
-            synchronized (pendingTriggers) {
-                newlyRemembered.add(type);
-                pendingTriggers.add(NoticeTrigger.BUILDING_REMEMBERED);
-            }
-        });
-        colonist.getWallet().setOnChange(() -> notice(NoticeTrigger.WALLET_CHANGED));
+        memoryMap.setOnBuildingRemembered(type -> events.fire(new BuildingRemembered(type)));
+        colonist.getWallet().setOnChange(() -> events.fire(new WalletChanged()));
+
+        // Desires wake when what blocked them may have changed; noticers note new wants
+        events.subscribe(BuildingRemembered.class, e ->
+                memory.getDesires().onBuildingRemembered(e.type(), this, mentaltime.tick()));
+        events.subscribe(WalletChanged.class, e ->
+                memory.getDesires().onWalletChanged(colonist.getWallet().getBalance(), this, mentaltime.tick()));
+        NoticerRegistry.subscribeAll(this, events);
     }
 
-    /** Fire a notice trigger; handled at the start of this colonist's next tick, on their own thread. */
-    public void notice(NoticeTrigger trigger) {
-        synchronized (pendingTriggers) { pendingTriggers.add(trigger); }
-    }
+    /**
+     * This Utopian's own event bus. Fire on it from anywhere; subscribers run at the start of their
+     * next tick, on their own thread.
+     */
+    public EventBus<ColonistEvent> events() { return events; }
 
-    /** Runs the noticers for whatever happened since last tick, and wakes desires it may have unblocked. */
-    private void processNotices(GameTime time) {
+    /** Handles this Utopian's events since last tick (desires, noticers), on their own thread. */
+    private void processNotices() {
         boolean atHome = status().getatHome();
-        if (atHome && !wasAtHome) notice(NoticeTrigger.ARRIVED_HOME);
+        if (atHome && !wasAtHome) events.fire(new ArrivedHome());
         wasAtHome = atHome;
-
-        EnumSet<NoticeTrigger> fired;
-        EnumSet<BuildingType> types;
-        synchronized (pendingTriggers) {
-            if (pendingTriggers.isEmpty()) return;
-            fired = EnumSet.copyOf(pendingTriggers);
-            types = newlyRemembered.isEmpty() ? EnumSet.noneOf(BuildingType.class) : EnumSet.copyOf(newlyRemembered);
-            pendingTriggers.clear();
-            newlyRemembered.clear();
-        }
-        DesireSet desires = memory.getDesires();
-        long now = time.tick();
-        for (BuildingType type : types) desires.onBuildingRemembered(type, this, now);
-        if (fired.contains(NoticeTrigger.WALLET_CHANGED)) desires.onWalletChanged(colonist.getWallet().getBalance(), this, now);
-        for (NoticeTrigger trigger : fired) {
-            for (Noticer noticer : NoticerRegistry.forTrigger(trigger)) noticer.notice(this, desires, time);
-        }
+        events.drain();
     }
 
     private boolean desireActive() {
@@ -170,7 +157,7 @@ public class ActionManager {
         eventBus.map().fire(new ColonistObserveEvent(this,location));
         this.mentaltime = time;
         memory.updateTime(mentaltime);
-        processNotices(time);
+        processNotices();
 
         // Work reminder due (e.g. plants need tending again) — back to work, even if asleep:
         // SleepAction wakes a colonist with work to do once they're rested enough.

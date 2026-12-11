@@ -11,7 +11,7 @@ import game.engine.colonist.ActionManager;
 import game.engine.colonist.ColonistAvatar;
 import game.engine.colonist.desires.Desire;
 import game.engine.colonist.desires.DesireAction;
-import game.engine.colonist.desires.NoticeTrigger;
+import game.engine.colonist.events.HomeContentsChanged;
 import game.engine.colonist.personality.PersonalityTraits;
 import game.engine.event.timeline.Category;
 import game.engine.inventory.Delivery;
@@ -115,7 +115,7 @@ public class ShopAction extends MacroAction implements DesireAction {
             case CARRYING_HOME -> {
                 if (!carrying.getComplete()) return;
                 // shortcut: a full home leaves the item in hand (lost when the action ends); homes hold 400, furniture weighs 8-15
-                colonistam.notice(NoticeTrigger.HOME_CONTENTS_CHANGED);
+                colonistam.events().fire(new HomeContentsChanged());
                 done();
             }
         }
