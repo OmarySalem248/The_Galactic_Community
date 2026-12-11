@@ -23,7 +23,7 @@ import java.util.Set;
 
 /**
  * A workplace where engineers turn inputs into goods (see {@code WorkshopTaskAction}). Nobody is
- * staffed here: the player places {@link CraftOrder}s, each fires an {@code ENGINEERING_REQUEST} that
+ * staffed here: the player places {@link CraftOrder}s, each fires an {@code EngineeringRequest} that
  * reaches the nearest Engineering Hub, and an engineer from there comes to fetch the inputs from
  * storage, make one unit at a time here and haul the output to storage.
  */

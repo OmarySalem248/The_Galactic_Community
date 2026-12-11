@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Everything the colonists do, from TIMELINE events (and COLONIST_MOVE, as Minute entries).
+ * Everything the colonists do, from TimelineEntry events on the timeline bus (and ColonistMoveEvents on the movement bus, as Minute entries).
  * Minute entries go to their own advanced log, so moves never push older main entries out.
  * Events come from the clock's parallel colonist groups, so every access is synchronized.
  */

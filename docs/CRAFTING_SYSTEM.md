@@ -17,8 +17,8 @@ Raw materials become goods at **workshops**; Utopians buy goods at **Internal Ma
 
 ### From order to engineer
 
-1. The player places a `CraftOrder` (recipe, quantity; cancellable) in the `WorkshopPanel`. `Workshop.addOrder(recipe, qty, bus)` adds it and fires `ENGINEERING_REQUEST` with an `EngineeringRequest(workshop, order)`.
-2. `EventManager` submits it to the colony's `ColonyEngineeringEventQueue`, which gives it to the **nearest** Engineering Hub as a `WorkshopTask` in that hub's smelting or crafting queue (or keeps it until a hub exists).
+1. The player places a `CraftOrder` (recipe, quantity; cancellable) in the `WorkshopPanel`. `Workshop.addOrder(recipe, qty, bus)` adds it and fires an `EngineeringRequest(workshop, order)` on the engineering bus.
+2. `EngineeringHandlers` submits it to the colony's `ColonyEngineeringEventQueue`, which gives it to the **nearest** Engineering Hub as a `WorkshopTask` in that hub's smelting or crafting queue (or keeps it until a hub exists).
 3. An idle engineer at the hub picks it with `chooseTask` if it suits them best (skill, then waiting time, then queue order) and claims it: one engineer per order, at most 2 per workshop (`Workshop.getEngineers()`, shown in the panel as "Engineers here").
 4. They work the **whole order** with `WorkshopTaskAction`, then go back to the hub for the next task. The claim also stops two engineers over-making the same order.
 
@@ -38,7 +38,7 @@ Raw materials become goods at **workshops**; Utopians buy goods at **Internal Ma
 `Market` (abstract) holds sell orders, the split and `canAssign` (Traders). The same `TraderAction` works both kinds:
 
 - **Exomarket** (WORKPLACE): outside buyers pay list price + `EXPORT_TAX_PCT` (10%); the whole amount goes through the split. The trader sells as goods arrive.
-- **Internal Market** (`BuildingType.MARKET`, 70 Wood, 70 Stone, 2 traders): the trader only stocks the shelf (fetches what open orders lack) and waits. Utopians buy one item at a time at the list price, paid from their wallet (`InternalMarket.buy`), through a `BuyInteraction` with an on-duty trader; the sale fires `SALE` with that trader as seller.
+- **Internal Market** (`BuildingType.MARKET`, 70 Wood, 70 Stone, 2 traders): the trader only stocks the shelf (fetches what open orders lack) and waits. Utopians buy one item at a time at the list price, paid from their wallet (`InternalMarket.buy`), through a `BuyInteraction` with an on-duty trader; the sale fires a `SaleEvent` with that trader as seller.
 
 ## Desires
 
@@ -49,17 +49,17 @@ An indefinite mental note: something a Utopian wants beyond survival, kept in `C
 | `Desire` | `key()` (no duplicates), `describe()`, `urgency(now)` = base + growth per day, capped at 250; `stillWanted(am)` and `currentBlocker(am)` judged from their own memory and wallet; `pursue(am)` returns the action; `failedAt(tick, ticks)` sets a cooldown. |
 | `Blocker` | Why it can't be pursued now: `NeedsBuilding(type)`, `NeedsCredits(n)`, `Cooldown(until)`. Open: new kinds are allowed. |
 | `DesireSet` / `BucketedDesireSet` | Files each desire in one bucket by its blocker: by building type, by price (`TreeMap`), by wake tick, or ready (by urgency). Only the matching bucket is touched when something changes, and choosing is a peek. Removal and staleness are lazy. Unknown blockers fall back to a re-check list. |
-| `Noticer` / `NoticerRegistry` | Creates desires from what a Utopian perceives. Event-driven, never polling: each declares its `NoticeTrigger`s (ARRIVED_HOME, HOME_CONTENTS_CHANGED, BUILDING_REMEMBERED, WALLET_CHANGED). |
+| `Noticer` / `NoticerRegistry` | Creates desires from what a Utopian perceives. Event-driven, never polling: `subscribe(am, events)` hooks each noticer onto every Utopian's own bus for the `ColonistEvent`s it reacts to (`ArrivedHome`, `HomeContentsChanged`, `BuildingRemembered`, `WalletChanged`). |
 | `DesireArbiter` | Off duty: the most urgent ready desire is pursued if its urgency ≥ the raw social battery; otherwise recreation. One place to change the rule. |
 | `DesireAction` | An action pursuing a desire: ends like recreation (tired, or work due) once `canStopNow()`. |
 
-Triggers are collected by `ActionManager` (the wallet and memory map call back, possibly from other threads) and handled at the start of the colonist's next tick: blocked desires are re-filed, then the noticers for each trigger run.
+These events go on the Utopian's own queued bus (`ActionManager.events()`; the wallet and memory map fire on it, possibly from other threads) and are handled at the start of their next tick: `BuildingRemembered` and `WalletChanged` re-file blocked desires, and subscribed noticers run.
 
 To add a want: a `Desire` subclass, a `Noticer` that creates it, and a line in `NoticerRegistry`.
 
 ### Home furniture (the first want)
 
-- `HomeFurnishingNoticer` (ARRIVED_HOME, HOME_CONTENTS_CHANGED): standing at home, the Utopian refreshes their memory of its contents and notes a `FurnishHomeDesire` per shortfall: 1 table per house (urgency 20), 1 chair per resident (urgency 15), each +10 a day. A piece already there drops the note.
+- `HomeFurnishingNoticer` (`ArrivedHome`, `HomeContentsChanged`): standing at home, the Utopian refreshes their memory of its contents and notes a `FurnishHomeDesire` per shortfall: 1 table per house (urgency 20), 1 chair per resident (urgency 15), each +10 a day. A piece already there drops the note.
 - `FurnishHomeDesire`: blocked until a MARKET is remembered and the wallet covers the list price (Chair 300, Table 600).
 - `ShopAction`: walk to the nearest remembered Internal Market → wait for an on-duty trader (patience as at the café) → `BuyInteraction` → carry it home (`DeliverAction` into the house) → desire removed. Not for sale, no trader or can't pay → the desire cools down for 360 ticks.
 - The house panel (`DwellingPanel`) lists residents, each piece of furniture placed against how many the home wants (e.g. "Wooden chair 1 / 2 wanted"), and other belongings.

@@ -29,7 +29,7 @@ public class BuildingSnapshot {
 
     /**
      * Called when the colonist directly checks this building's inventory
-     * via a COLONIST_OBSERVE event — snapshots the inventory at this tick.
+     * via a ColonistObserveEvent — snapshots the inventory at this tick.
      */
     public void updateInventory(Inventory realInventory, long tick) {
         // Deep copy so snapshot doesn't reference the live inventory

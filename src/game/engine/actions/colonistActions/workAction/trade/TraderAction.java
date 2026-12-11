@@ -20,7 +20,7 @@ import game.engine.map.tiles.Coords;
  *    rest from storage into the market;
  * 4. otherwise wait: for sell orders, or at an Internal Market for Utopians to come and buy (they
  *    drive the purchase, see ShopAction; the trader only has to be on duty).
- * Exomarket sales go through the SALE event and are divided by the market's split (the trader gets the seller's share).
+ * Exomarket sales go through a SaleEvent on the economy bus and are divided by the market's split (the trader gets the seller's share).
  */
 public class TraderAction extends WorkAction {
 

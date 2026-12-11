@@ -11,7 +11,7 @@ import game.engine.relationships.RelationshipType;
 /**
  * A Utopian (c1) buying one item from a trader (c2) at an Internal Market. Takes 5 ticks, like
  * ordering at a cafe. Completed, the customer pays from their wallet and gets the item, and the
- * sale goes through the SALE event with the trader as seller; cut short, nothing changes hands.
+ * sale goes through a SaleEvent on the economy bus with the trader as seller; cut short, nothing changes hands.
  */
 public class BuyInteraction extends InteractAction {
 

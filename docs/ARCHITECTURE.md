@@ -31,7 +31,7 @@ All code sits under `src/game`, about 17,900 lines of Java in two top-level pack
 | `game` | Entry point | `GameLauncher` |
 | `engine` | Root of the simulation: owns the map, colony, clock and event bus | `Game`, `Colony` |
 | `engine.time` | Clock, scheduling of timed objects, parallel tick grouping | `GameClock`, `TickScheduler`, `ConflictGraph`, `GameTime`, `Tickable`, `TickListener` |
-| `engine.event` | Event bus and the handlers that change the real world; the event records are in `events` | `GameEventBus`, `EventManager`, `GameEventType`, event records |
+| `engine.event` | The global event buses (see `EVENT_SYSTEM.md`): one typed bus per area of the game, their marker interfaces (`domain`), event records (`events`) and the handlers that change the real world (`handlers`) | `GameEventBus`, `EventBus`, `QueuedEventBus`, `EventManager`, `*Handlers`, event records |
 | `engine.map` | The real map and each colonist's remembered map | `GameMap`, `MemoryMap`, `SearchTile` |
 | `engine.map.tiles` | Tile kinds and snapshots of what a colonist saw | `Tile`, `MemoryTile`, `FogTile`, `BuildingSnapshot`, `EnviroSnapshot`, `Coords` |
 | `engine.colonist` | The colonist, its body on the map and its decision-maker; hunger and tiredness levels; Utopilab designs | `Colonist`, `ColonistAvatar`, `ActionManager`, `ColonistStatus`, `HungerLevel`, `Tiredness`, `Pregnancy`, `ColonistGen`, `UtopianDesign` |
@@ -54,13 +54,13 @@ All code sits under `src/game`, about 17,900 lines of Java in two top-level pack
 | `engine.modes` | Global UI modes | `BuildMode`, `AssignMode` (Colonist Stats "Assign on map": the next workplace clicked on the map becomes the Utopian's job; Esc cancels) |
 | `windows` | Swing UI: main window, map, colonist list and stats, relationships, economy, timeline, tile and building panels | `GameWindow`, `MapPanel`, `ColonistsWindow`, `AdvancedStatsPanel`, `RelationshipPanel`, `EconomyPanel`, `TimelinePanel`, `TileWindow`, `buildingPanels.*` |
 
-Design docs are in `docs/`: this overview, `COLONIST_ACTIONS.md`, `ECONOMY_SYSTEM.md`, `CRAFTING_SYSTEM.md`, `BUILDING_SYSTEM.md`, `LUMBER_SYSTEM.md` and `MINING_SYSTEM.md`. Plain-text notes next to the code (for example `actions/Macro vs Micro Actions`) are old working notes and may be out of date; the docs here win.
+Design docs are in `docs/`: this overview, `EVENT_SYSTEM.md`, `COLONIST_ACTIONS.md`, `ECONOMY_SYSTEM.md`, `CRAFTING_SYSTEM.md`, `BUILDING_SYSTEM.md`, `LUMBER_SYSTEM.md` and `MINING_SYSTEM.md`. Plain-text notes next to the code (for example `actions/Macro vs Micro Actions`) are old working notes and may be out of date; the docs here win.
 
 ## Architecture
 
 `Game` is the root object. It owns the real `GameMap`, the `Colony`, the `GameClock` and the `GameEventBus`, and the Swing UI reads from it. The key rule: colonists decide using their own memory and change the real world only by firing events.
 
-Each tick the clock wakes any due timers, then builds a conflict graph so colonists that share a tile or building run on the same thread and groups run in parallel. Each colonist's `ActionManager` picks what to do, and its actions read the colonist's `MemoryMap` for paths and searches. When an action needs to move, look, chop, mine or finish a building, it fires an event; `EventManager` applies it to the map, mine, colony or clock. Vision events write what the colonist sees back into its memory.
+Each tick the clock wakes any due timers, then builds a conflict graph so colonists that share a tile or building run on the same thread and groups run in parallel. Each colonist's `ActionManager` picks what to do, and its actions read the colonist's `MemoryMap` for paths and searches. When an action needs to move, look, chop, mine or finish a building, it fires an event on the bus for that area (`bus.mine().fire(hit)`); that bus's handler class applies it to the map, mine, colony or clock. Colonists and buildings also have their own local buses. `EVENT_SYSTEM.md` covers all of it. Vision events write what the colonist sees back into its memory.
 
 One tick, in order:
 
@@ -80,7 +80,7 @@ A colonist is split into three objects. `Colonist` holds the data: name, age, en
 
 Each tick, `ActionManager.run` does this:
 
-1. Observe the surroundings (field of view into memory, and the 3 × 3 tiles it can touch via `COLONIST_OBSERVE`), then handle notices that may unblock desires.
+1. Observe the surroundings (field of view into memory, and the 3 × 3 tiles it can touch via a `ColonistObserveEvent`), then drain their own event bus: desires and noticers react to what happened since last tick.
 2. Raise hunger on a timer, update the hunger effect and tick the colonist's `EffectsManager` (asleep too).
 3. If awake, evaluate priorities: collapse, eat or look for food by hunger level, head home when exhausted, then recreation, work shifts, desires and chats. `COLONIST_ACTIONS.md` has the full order.
 4. Tick the action queue.
@@ -130,7 +130,7 @@ Goods moved for work travel in a `Delivery`, kept apart from the colonist's own 
 
 `Building` has a storage size and a `BuildingType` (workplace, restaurant, social, dwelling, storage, government, lab, market); the type also decides its build-menu category, and `BuildingType.RECREATION` (restaurant and social) is what colonists look for when relaxing, so a Cafe and a Park look the same to them. Buildings people can be assigned to work at extend `EmployingBuilding`, which adds the worker list, a worker limit and each building's own `canAssign(Colonist)` rule: Farm, Lumber Mill, Mine, Engineering Hub, Tribe Centre, the Cafe (a `Restaurant`), the Factory and Crafts Area (`Workshop`s) and the Exomarket and Internal Market (`Market`s). Dwellings (House), storage, the Park and the Utopilab are plain buildings with no workers.
 
-A `BuildingProject` lives on the Engineering Hub. Engineers claim missing materials so two never fetch the same thing, deliver them into the project, then do the work: 0.5 work ticks per unit of material weight. When it finishes, a `BUILDING_COMPLETE` event places the building on the map.
+A `BuildingProject` lives on the Engineering Hub. Engineers claim missing materials so two never fetch the same thing, deliver them into the project, then do the work: 0.5 work ticks per unit of material weight. When it finishes, a `BuildingCompleteEvent` on the engineering bus places the building on the map.
 
 Farms grow plants in `PlantIncubater`s, which the clock ticks every 60 minutes. A plant needs tending on a schedule with a daily allowance, and dies after 1,440 minutes (one day) of neglect.
 
@@ -161,7 +161,7 @@ Every even hour, an awake colonist may start a chat with someone on the 3 × 3 t
 
 ### Timeline
 
-`Timeline` (`engine.event.timeline`, owned by `Game`) records what colonists do as `TimelineEntry` objects (time, `Importance`, `Category`, colonist, text), received as `TIMELINE` events on the bus. Moves come from the existing `COLONIST_MOVE` event. Levels, lowest first: Minute (moves, chops, pickups), Personal (eating, sleep, chats, work), Notable (relationship type changes, going hungry), Important (finishing a building, a failed food search), Urgent (starving, collapsing). Categories say what part of life an entry is about: Job, Social, Health and Other (the default).
+`Timeline` (`engine.event.timeline`, owned by `Game`) records what colonists do as `TimelineEntry` objects (time, `Importance`, `Category`, colonist, text), fired on the timeline bus. Moves come from the existing `ColonistMoveEvent` on the movement bus. Levels, lowest first: Minute (moves, chops, pickups), Personal (eating, sleep, chats, work), Notable (relationship type changes, going hungry), Important (finishing a building, a failed food search), Urgent (starving, collapsing). Categories say what part of life an entry is about: Job, Social, Health and Other (the default).
 
 - An action goes on the timeline by overriding `ColonistAction.timelineText()` (null means not recorded), `timelineImportance()` and `timelineCategory()`. Each `ActionQueue` knows its owning `ActionManager`, which records an action when it finishes, micros inside macros included. For anything else, call `ColonistAction.record(...)` or `ActionManager.record(...)`.
 - Minute entries are kept in a separate advanced log, so they never push main entries out. Each log keeps the newest 5,000 entries.

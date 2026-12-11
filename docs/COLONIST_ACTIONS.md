@@ -54,7 +54,7 @@ Tiredness is a `Tiredness` level from `Colonist.getTiredness()`: NIGHT_TIRED (en
 5. **Desires, then recreation:** off duty, not wrapping up a shift, no recreation or desire action running. Tired → go home. Otherwise the most urgent unblocked desire (`DesireSet.best`) is pursued if `DesireArbiter` prefers it (urgency ≥ social battery; see `CRAFTING_SYSTEM.md`). Else head for the nearest remembered building of a `BuildingType.RECREATION` type (Park, Cafe) (RecreationAction); none remembered → record a failed search (6-hour cooldown) and go home.
 6. **Social:** each tick, an interaction with someone on a nearby tile in the same building (or both outdoors): CoworkerInteract if both are in their shared workplace, otherwise ChitChatAction. Needs both social batteries above 0 (unless spouses or family), and the pair's `Relationship` cooldown for that interaction to have passed.
 
-Before `evaluatePriorities` (every tick, asleep too), `processNotices` handles the notice triggers fired since last tick (arrived home, building remembered, wallet changed...): it re-files desires those could unblock and runs the matching noticers.
+Before `evaluatePriorities` (every tick, asleep too), `processNotices` fires `ArrivedHome` if they just got home, then drains the colonist's own event bus (`ActionManager.events()`): events fired since last tick (`BuildingRemembered`, `WalletChanged`, `HomeContentsChanged`...) re-file desires they could unblock and run the noticers subscribed to them.
 
 Outside `evaluatePriorities` (every tick, asleep too): +1 hunger every 30 ticks, every 90 while asleep (and +1 per 5 energy spent, in `Colonist.modEnergy`). While asleep `Colonist.modHunger` won't raise hunger past 50, so nobody becomes famished in bed. Then `updateHungerEffect()` and the colonist's `EffectsManager` tick. FAMISHED with a failed FOOD search gives HungerEffect (−1 mood / 60 ticks), over 75 StarvationEffect (also −1 health / 60 ticks), over 90 ExtremeStarvationEffect (−2 health / 30 ticks instead); removed once hunger is 50 or less.
 
@@ -84,16 +84,16 @@ Work hours are per colonist: `Colonist.getSchedule()` is a `WorkSchedule` (hours
 ## BaristaAction decides
 
 1. Assigned building isn't a `Restaurant` → done. A fetch, move or PrepareAction is running → wait.
-2. Orders (from the `BaristaJob`, oldest first), even after the shift ends: WAITING → `PrepareAction` (the item's `getPrepTicks()`; Muffin 10, Smoothie 7); READY → hand over if the customer is still in the restaurant (and fire `SALE` with the held payment), otherwise the food goes into the restaurant's inventory.
+2. Orders (from the `BaristaJob`, oldest first), even after the shift ends: WAITING → `PrepareAction` (the item's `getPrepTicks()`; Muffin 10, Smoothie 7); READY → hand over if the customer is still in the restaurant (and fire a `SaleEvent` with the held payment), otherwise the food goes into the restaurant's inventory.
 3. Shift over → nothing new. Not reported yet → Move to the restaurant.
-3b. No orders and HUNGRY or worse, in the restaurant → a free staff meal: `chooseFor(barista, true)` picks it like any order (the `free` flag skips the price: staff meals cost nothing), it goes through `ORDER_PLACED` into their own job, is prepared as usual and eaten on the spot.
+3b. No orders and HUNGRY or worse, in the restaurant → a free staff meal: `chooseFor(barista, true)` picks it like any order (the `free` flag skips the price: staff meals cost nothing), it goes through an `OrderPlacedEvent` into their own job, is prepared as usual and eaten on the spot.
 4. For each ingredient in `menu.ingredientTargets()` the restaurant is short of (and whose class search isn't on cooldown) → `FetchAction(ClassSearch(missing))` into the restaurant's inventory, one at a time.
 5. Fully stocked → back to the restaurant, "Waiting for customers". `canStopNow()` is false while a fetch is carrying or an order is open.
 
 ## TraderAction decides
 
 1. Assigned building isn't a `Market` → done. A fetch or move is running → wait.
-2. At the Exomarket, sell whatever the market holds towards each open `SellOrder` (even after the shift ends): `Exomarket.sell` takes the goods and returns the credits (list price + export tax), then a `SALE` event shares them out by the market's split, the trader getting the seller's share (see `ECONOMY_SYSTEM.md`).
+2. At the Exomarket, sell whatever the market holds towards each open `SellOrder` (even after the shift ends): `Exomarket.sell` takes the goods and returns the credits (list price + export tax), then a `SaleEvent` shares them out by the market's split, the trader getting the seller's share (see `ECONOMY_SYSTEM.md`).
 3. Shift over → nothing new. Not reported yet → Move to the market.
 4. Oldest open sell order the market holds too little of, whose item search isn't on cooldown → `FetchAction(ClassSearch(shortfall))` into the market's inventory, one order at a time.
 5. Nothing to fetch → back to the market, "Waiting for sell orders" (Exomarket) or "Waiting for customers" (Internal Market: Utopians drive the purchase with `ShopAction`/`BuyInteraction`; the trader only has to be on duty). `canStopNow()` is false while a fetch is carrying.
@@ -105,7 +105,7 @@ Workshop orders (`WorkshopTaskAction`) are described below and in `CRAFTING_SYST
 Only queued at a manned restaurant that isn't the colonist's own workplace (staff eat staff meals). **Manned / on duty:** every tick a `WorkAction` runs, once the colonist has reached their assigned `EmployingBuilding`, it calls `markOnDuty`; `isOnDuty(c, tick)` is true while that heartbeat is at most 2 ticks old, and `isManned(tick)` while any of its staff are on duty. Staff visiting another building as customers are never on duty there.
 
 1. Find staff on duty at this restaurant on the tiles around. None nearby (out fetching, or busy) → "Waiting for a barista", for up to the same patience as step 3. Gives up then, if the restaurant closes, or if it can make nothing.
-2. `OrderInteraction` (customer = c1, barista = c2): 5 ticks; the keep-going roll gets +60 (`rollBonus()`), doesn't need social battery (`needsBattery()`), no relationship cooldown. Small relationship change either way: PROXIMITY +1, PLATONIC ± (both friendlinesses) / 40. Completed → `Restaurant.chooseFor(customer)` (most filling item in stock that their wallet can pay for) and an `ORDER_PLACED` event; `EventManager` calls `Restaurant.placeOrder`, which takes the price from the customer's wallet (held by the order, refunded on cancel), takes the ingredients out of stock and gives the `Order` to the restaurant and the barista's `BaristaJob`.
+2. `OrderInteraction` (customer = c1, barista = c2): 5 ticks; the keep-going roll gets +60 (`rollBonus()`), doesn't need social battery (`needsBattery()`), no relationship cooldown. Small relationship change either way: PROXIMITY +1, PLATONIC ± (both friendlinesses) / 40. Completed → `Restaurant.chooseFor(customer)` (most filling item in stock that their wallet can pay for) and an `OrderPlacedEvent` on the economy bus; `EconomyHandlers` calls `Restaurant.placeOrder`, which takes the price from the customer's wallet (held by the order, refunded on cancel), takes the ingredients out of stock and gives the `Order` to the restaurant and the barista's `BaristaJob`.
 3. Wait for the food up to `60 × (200 + PATIENCE) / 200` ticks; then (or on leaving the building) cancel. A cancelled order that wasn't started gives its ingredients back; one already made stays in the restaurant.
 4. Take the food and `ConsumeAction` it. `FoodSearchAction` orders this way at its restaurant stage (going straight on to storage if it's closed) and only goes on to storage if the customer wasn't served.
 
@@ -165,7 +165,7 @@ A plain `MacroAction` (not a WorkAction) for one claimed workshop order (`workAc
 | CollectDeliveryAction | Takes one handful (handful ÷ item weight) into a Delivery; one tick. |
 | DepositDeliveryAction | One handful into the target; done when empty or the target is full. |
 | Plant / Tend / Harvest | Farm work on one incubator. |
-| ConstructAction | Adds productivity to the project; the engineer who finishes it fires BUILDING_COMPLETED. |
+| ConstructAction | Adds productivity to the project; the engineer who finishes it fires a `BuildingCompleteEvent` on the engineering bus. |
 | SleepAction, ConsumeAction | Queued by the manager directly, not by work. |
 
 ## Gotchas

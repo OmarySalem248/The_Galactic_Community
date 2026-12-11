@@ -23,6 +23,7 @@ java -cp out game.GameLauncher
 Read the relevant one before changing a system:
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): project and architecture overview: packages, the tick, and how the main systems fit together. Start here.
+- [`docs/EVENT_SYSTEM.md`](docs/EVENT_SYSTEM.md): the event buses: global domain buses (movement, map, environment, mine, engineering, economy...), each colonist's and each building's own bus, threading, and how to add an event or a bus.
 - [`docs/COLONIST_ACTIONS.md`](docs/COLONIST_ACTIONS.md): how colonists decide and act each tick (ActionManager, ActionQueue, macro/micro actions, WorkAction hooks, adding a job).
 - [`docs/BUILDING_SYSTEM.md`](docs/BUILDING_SYSTEM.md): build mode, Engineering Hub, building projects and the builder's work loop.
 - [`docs/LUMBER_SYSTEM.md`](docs/LUMBER_SYSTEM.md): environmental objects and woodcutting.

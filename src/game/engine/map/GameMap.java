@@ -131,7 +131,7 @@ public class GameMap {
     public List<EnviroObject> getEnviroObjects() { return enviroObjects; }
 
     /**
-     * A colonist chops the object on {@code coords} (reached through the ENVIRO_DAMAGE event).
+     * A colonist chops the object on {@code coords} (reached through an EnviroDamageEvent on the environment bus).
      * Every chop that lands gives its yield. Safe to call from parallel tick groups: damage is
      * synchronized on the object, so exactly one chopper fells it and swaps in the regrowth stage.
      */

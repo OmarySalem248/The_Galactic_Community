@@ -9,7 +9,7 @@ import game.engine.time.Tickable;
 
 /**
  * One tube in a {@link Utopilab}: grows one utopian for {@link UtopianDesign#GROW_TICKS}, then fires
- * {@code UTOPIAN_READY}. If they can't come out yet (no free home), it holds them and asks again every
+ * a {@code UtopianReady} event on the population bus. If they can't come out yet (no free home), it holds them and asks again every
  * {@link #CHECK_INTERVAL_TICKS}. Read by Swing, ticked by the clock, so synchronized.
  */
 public class GrowthTube implements Tickable {
