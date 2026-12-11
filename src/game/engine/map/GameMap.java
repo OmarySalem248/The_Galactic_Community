@@ -153,9 +153,14 @@ public class GameMap {
 
         result.felled = true;
         GrowingTree sapling = tree.createSapling();
-        sapling.setOnGrown(() -> replaceEnviro(tile, sapling, sapling.grow()));
         replaceEnviro(tile, tree, sapling);
         result.sapling = sapling;
+    }
+
+    /** A young tree finished growing: swap it for a full-grown tree of its class, if it's still there. */
+    public void regrowTree(Coords coords, GrowingTree sapling) {
+        Tile tile = getTileFromCoords(coords);
+        if (tile != null) replaceEnviro(tile, sapling, sapling.grow());
     }
 
     /** Swap {@code old} for {@code replacement} on the tile, if it's still there. */
