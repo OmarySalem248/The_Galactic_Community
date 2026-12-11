@@ -8,9 +8,7 @@ import game.engine.crafting.CraftOrder;
 import game.engine.crafting.Recipe;
 import game.engine.engineering.Discipline;
 import game.engine.engineering.EngineeringRequest;
-import game.engine.event.GameEvent;
 import game.engine.event.GameEventBus;
-import game.engine.event.GameEventType;
 import game.engine.inventory.items.Item;
 import game.engine.inventory.items.ItemType;
 import game.windows.buildingPanels.BuildingStatPanel;
@@ -89,7 +87,7 @@ public abstract class Workshop extends EmployingBuilding {
     public CraftOrder addOrder(Recipe recipe, int quantity, GameEventBus bus) {
         CraftOrder order = addOrder(recipe, quantity);
         if (order != null) {
-            bus.fire(new GameEvent<>(GameEventType.ENGINEERING_REQUEST, new EngineeringRequest(this, order)));
+            bus.engineering().fire(new EngineeringRequest(this, order));
         }
         return order;
     }

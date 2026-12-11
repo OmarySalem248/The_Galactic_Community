@@ -3,9 +3,7 @@ package game.engine.actions.interactions;
 import game.engine.buildings.workplaces.InternalMarket;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.personality.PersonalityTraits;
-import game.engine.event.GameEvent;
 import game.engine.event.GameEventBus;
-import game.engine.event.GameEventType;
 import game.engine.event.events.SaleEvent;
 import game.engine.inventory.items.Item;
 import game.engine.relationships.RelationshipType;
@@ -57,7 +55,7 @@ public class BuyInteraction extends InteractAction {
         int price = market.buyerPrice(itemClass);
         bought = market.buy(c1, itemClass);
         if (bought == null) return;
-        eventBus.fire(new GameEvent<>(GameEventType.SALE, new SaleEvent(
-                price, market.getSplit(), c2, bought.getName() + " at the " + market.getType())));
+        eventBus.economy().fire(new SaleEvent(
+                price, market.getSplit(), c2, bought.getName() + " at the " + market.getType()));
     }
 }

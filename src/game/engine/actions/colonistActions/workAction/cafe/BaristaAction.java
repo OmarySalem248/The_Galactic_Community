@@ -4,8 +4,6 @@ import game.engine.actions.colonistActions.genericMacroActions.FetchAction;
 import game.engine.actions.colonistActions.genericMicroActions.MoveAction;
 import game.engine.actions.colonistActions.genericMicroActions.consumeActions.ConsumeAction;
 import game.engine.colonist.HungerLevel;
-import game.engine.event.GameEvent;
-import game.engine.event.GameEventType;
 import game.engine.event.events.OrderPlacedEvent;
 import game.engine.event.events.SaleEvent;
 import game.engine.inventory.items.consumable.Consumable;
@@ -91,8 +89,7 @@ public class BaristaAction extends WorkAction {
             Preparable meal = restaurant.chooseFor(colonist, true);
             if (meal != null) {
                 setName("Making themselves a " + ((Item) meal).getName());
-                colonistam.getEventBus().fire(new GameEvent<>(GameEventType.ORDER_PLACED,
-                        new OrderPlacedEvent(new Order(restaurant, colonist, colonist, meal))));
+                colonistam.getEventBus().economy().fire(new OrderPlacedEvent(new Order(restaurant, colonist, colonist, meal)));
                 return; // the order lands in their own job and is made like any other
             }
         }
@@ -133,8 +130,8 @@ public class BaristaAction extends WorkAction {
             for (ColonistAvatar other : tile.getColonists()) {
                 if (other.getColonist() == order.getCustomer() && order.deliver()) {
                     int paid = order.takePayment();
-                    if (paid > 0) colonistam.getEventBus().fire(new GameEvent<>(GameEventType.SALE, new SaleEvent(
-                            paid, restaurant.getSplit(), colonist, ((Item) order.getItem()).getName() + " at " + restaurant.getName())));
+                    if (paid > 0) colonistam.getEventBus().economy().fire(new SaleEvent(
+                            paid, restaurant.getSplit(), colonist, ((Item) order.getItem()).getName() + " at " + restaurant.getName()));
                     return;
                 }
             }

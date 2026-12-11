@@ -10,8 +10,6 @@ import game.engine.colonist.effects.*;
 
 import game.engine.actions.colonistActions.workAction.WorkAction;
 import game.engine.event.events.ColonistObserveEvent;
-import game.engine.event.GameEvent;
-import game.engine.event.GameEventType;
 import game.engine.actions.colonistActions.genericMacroActions.RecreationAction;
 import game.engine.actions.interactions.ChitChatAction;
 import game.engine.actions.interactions.CoworkerInteract;
@@ -169,7 +167,7 @@ public class ActionManager {
     // -------------------------------------------------------------------------
     public void run(GameTime time, Tile location) {
         memory.observe(location.getCoords());
-        eventBus.fire(new GameEvent<>(GameEventType.COLONIST_OBSERVE, new ColonistObserveEvent(this,location)));
+        eventBus.map().fire(new ColonistObserveEvent(this,location));
         this.mentaltime = time;
         memory.updateTime(mentaltime);
         processNotices(time);
@@ -383,8 +381,7 @@ public class ActionManager {
     // -------------------------------------------------------------------------
     /** Put an entry on the timeline, through the event bus. */
     public void record(Importance importance, Category category, Colonist who, String text) {
-        eventBus.fire(new GameEvent<>(GameEventType.TIMELINE,
-                new TimelineEntry(mentaltime, importance, category, who, text)));
+        eventBus.timeline().fire(new TimelineEntry(mentaltime, importance, category, who, text));
     }
 
     /** Called by this colonist's action queues when an action finishes. */
