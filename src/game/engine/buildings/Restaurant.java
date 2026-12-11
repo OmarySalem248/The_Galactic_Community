@@ -1,5 +1,6 @@
 package game.engine.buildings;
 
+import game.engine.buildings.events.OrderPlaced;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.career.job.BaristaJob;
 import game.engine.economy.SaleSplit;
@@ -88,6 +89,7 @@ public abstract class Restaurant extends EmployingBuilding {
         orders.removeIf(o -> !o.isOpen());
         orders.add(order);
         if (order.getBarista().getJob() instanceof BaristaJob job) job.addOrder(order);
+        events().fire(new OrderPlaced(order));
     }
 
     /** Open orders, oldest first. */

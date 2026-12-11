@@ -1,5 +1,6 @@
 package game.engine.buildings.workplaces;
 
+import game.engine.buildings.events.CraftOrderAdded;
 import game.engine.Game;
 import game.engine.buildings.BuildingType;
 import game.engine.buildings.EmployingBuilding;
@@ -80,10 +81,11 @@ public abstract class Workshop extends EmployingBuilding {
         if (!getRecipes().contains(recipe) || quantity <= 0) return null;
         CraftOrder order = new CraftOrder(recipe, quantity);
         orders.add(order);
+        events().fire(new CraftOrderAdded(order));
         return order;
     }
 
-    /** Places the order and asks for an engineer: fires {@code ENGINEERING_REQUEST} on {@code bus}. */
+    /** Places the order and asks for an engineer: fires an {@link EngineeringRequest} on {@code bus}. */
     public CraftOrder addOrder(Recipe recipe, int quantity, GameEventBus bus) {
         CraftOrder order = addOrder(recipe, quantity);
         if (order != null) {

@@ -317,7 +317,7 @@ public class Colonist {
 
     public void unassignBuilding() {
         if (assignedBuilding != null) {
-            assignedBuilding.getColonists().remove(this);
+            assignedBuilding.removeColonist(this);
             assignedBuilding = null;
         }
     }
